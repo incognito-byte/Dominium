@@ -1,0 +1,53 @@
+import * as THREE from "three";
+import { createAppIcon } from "./app-icon";
+import { PLATE_DEPTH, PLATE_HEIGHT, PLATE_WIDTH, createAppWindow } from "./app-window";
+import { cameraPose } from "./camera-path";
+import { createDocuments } from "./documents";
+import { createParticles } from "./particles";
+import { createFrameLines, createStage } from "./stage";
+import { createWifi } from "./wifi";
+import { fadeWindow } from "../story/timeline";
+
+export interface StoryScene {
+  camera: THREE.Camera;
+  wifiSign: THREE.Object3D;
+  resize(): void;
+  render(p: number, time: number, pointer: { x: number; y: number }): void;
+}
+
+export function createStoryScene(canvas: HTMLCanvasElement, reducedMotion: boolean): StoryScene {
+  const { renderer, scene, camera, resize } = createStage(canvas);
+  const particles = createParticles(scene, PLATE_HEIGHT);
+  const blockLines = createFrameLines(scene, 3.3, 2.3, 10);
+  const plateLines = createFrameLines(scene, PLATE_WIDTH, PLATE_DEPTH, 24);
+  const appWindow = createAppWindow(scene);
+  const wifi = createWifi(scene);
+  const documents = createDocuments(scene);
+  const icon = createAppIcon(scene, reducedMotion);
+
+  icon.draw();
+  particles.sampleColours(appWindow.drawHero());
+
+  const position = new THREE.Vector3();
+  const look = new THREE.Vector3();
+
+  function render(p: number, time: number, pointer: { x: number; y: number }) {
+    particles.update(p, time);
+    blockLines.material.opacity = 0.55 * fadeWindow(p, 0.17, 0.3, 0.02);
+    plateLines.material.opacity = 0.45 * fadeWindow(p, 0.33, 0.47, 0.02);
+    const { online } = appWindow.update(p);
+    wifi.update(p, time, online);
+    documents.update(p);
+    icon.update(p, time);
+
+    cameraPose(p, camera.aspect, position, look);
+    camera.position.copy(position);
+    camera.position.x += pointer.x * 0.7;
+    camera.position.y -= pointer.y * 0.4;
+    camera.lookAt(look);
+    camera.updateMatrixWorld();
+    renderer.render(scene, camera);
+  }
+
+  return { camera, wifiSign: wifi.sign, resize, render };
+}
