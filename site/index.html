@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" type="image/png" sizes="64x64" href="./favicon.png" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dominium · Your own AI, on your own computer</title>
+    <meta
+      name="description"
+      content="Dominium is a desktop app for chatting, writing and working with your files. It runs AI models on your Mac or PC, so it keeps working offline."
+    />
+    <meta name="theme-color" content="#e7e4de" />
+  </head>
+  <body>
+    <canvas id="gl" aria-hidden="true"></canvas>
+    <div class="no-webgl-note"><p>Your browser cannot show the 3D scene, but you can still read the story and download Dominium.</p></div>
+    <div class="scroller"></div>
+
+    <div class="hud">
+      <header>
+        <a class="logo" href="#top"><svg class="mark" viewBox="20 20 88 88" aria-hidden="true"><path d="M20 96V38Q20 22 36 22H64V46H44V96Z"/><path d="M60 108V68H84V20H108V92Q108 108 92 108Z"/></svg>Dominium</a>
+        <nav>
+          <a href="#how" data-go="0.3">How it works</a>
+          <a href="#offline" data-go="0.55">Offline</a>
+          <a class="dl" href="#get" data-go="1">Download</a>
+        </nav>
+      </header>
+
+      <main>
+        <section class="t hero" data-range="0,0.045">
+          <h1>Your own AI, on your own computer.</h1>
+          <p>
+            Dominium is a desktop app for chatting, writing and working with your files. It runs AI models on your Mac or
+            PC, so it keeps working offline.
+          </p>
+          <div class="cta" data-download-cta data-reveal>
+            <a class="btn" data-download-link href="https://github.com/incognito-byte/Dominium/releases">Download Dominium</a>
+            <span class="meta" data-download-note></span>
+          </div>
+          <span class="meta" data-reveal>One download. The setup guide picks a model that fits your computer. Available in the USA and Canada, except Quebec.</span>
+        </section>
+        <section class="t" data-range="0.05,0.095">
+          <h2>Most AI apps are a window to a data center.</h2>
+          <p>Your question travels to someone else's computer, and the answer travels back.</p>
+        </section>
+        <section class="t" data-range="0.108,0.27">
+          <h2>Bring it down to your computer.</h2>
+          <p>
+            Download a model once: Quick, Everyday or Powerful. Dominium shows which ones your computer's memory can run,
+            then saves it on your disk. After that it stays with you.
+          </p>
+        </section>
+        <section class="t" id="how" data-range="0.29,0.45">
+          <h2>Then it's just an app.</h2>
+          <p>Chat, write and search your files, the way you use any AI app. Only now it runs on your own processor.</p>
+        </section>
+        <section class="t" id="offline" data-range="0.47,0.645">
+          <h2>Turn off the Wi-Fi. It keeps writing.</h2>
+          <p>No connection, no pause. Every word comes from the model on this computer.</p>
+        </section>
+        <section class="t" data-range="0.66,0.86">
+          <h2>Your files are read right here.</h2>
+          <p>Add PDFs, images or a whole folder. Dominium reads them on this computer, even offline.</p>
+        </section>
+        <section class="t" id="get" data-range="0.9,1.01">
+          <h2>Your AI. Your machine.</h2>
+          <p>For macOS and Windows. Works offline, with no account.</p>
+          <div class="cta" data-download-cta data-reveal>
+            <a class="btn" data-download-link href="https://github.com/incognito-byte/Dominium/releases">Download Dominium</a>
+            <span class="meta" data-download-note></span>
+          </div>
+        </section>
+      </main>
+
+      <div class="call" id="k-dl" aria-hidden="true"><i></i><b>Downloading</b></div>
+      <div class="call" id="k-disk" aria-hidden="true"><i></i><b>Saved on this disk</b></div>
+      <div class="call" id="k-wifi" aria-hidden="true"><i></i><b>Wi-Fi off</b></div>
+      <div class="call" id="k-stream" aria-hidden="true"><i></i><b>Still writing</b></div>
+      <div class="call" id="k-files" aria-hidden="true"><i></i><b>Read on this computer</b></div>
+
+      <footer class="foot">
+        <span class="steps" id="steps" aria-hidden="true"></span>
+        <nav class="legal" aria-label="Legal">
+          <a href="./privacy.html">Privacy</a>
+          <a href="./terms.html">Terms</a>
+          <a href="./licenses.html">Licenses</a>
+          <a href="https://github.com/incognito-byte/Dominium/releases">All releases</a>
+        </nav>
+      </footer>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
