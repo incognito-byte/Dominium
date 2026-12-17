@@ -131,5 +131,5 @@ export function createWifi(scene: THREE.Scene) {
     ripple.material.transparent = true;
   }
 
-  return { sign, update };
+  return { sign, card: group, update };
 }

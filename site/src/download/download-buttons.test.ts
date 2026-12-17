@@ -42,12 +42,22 @@ describe("applyOffer", () => {
   it("explains why there is no download on unsupported systems", () => {
     applyOffer(root, {
       kind: "unsupported",
+      reason: "intel-mac",
+      message: "Dominium needs a Mac with Apple silicon (M1 or newer).",
+      url: RELEASES_PAGE,
+    });
+    expect(root.querySelector("a")!.textContent).toBe("See all downloads");
+    expect(root.querySelector("[data-download-note]")!.textContent).toContain("Apple silicon");
+    expect(root.dataset.state).toBe("unsupported");
+  });
+
+  it("shows no download button on phones", () => {
+    applyOffer(root, {
+      kind: "unsupported",
       reason: "mobile",
       message: "Dominium is a desktop app. Open this page on your Mac or PC to download it.",
       url: RELEASES_PAGE,
     });
-    expect(root.querySelector("a")!.textContent).toBe("See all downloads");
-    expect(root.querySelector("[data-download-note]")!.textContent).toContain("desktop app");
-    expect(root.dataset.state).toBe("unsupported");
+    expect(root.hidden).toBe(true);
   });
 });
