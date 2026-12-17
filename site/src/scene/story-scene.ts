@@ -16,7 +16,16 @@ export interface StoryScene {
 }
 
 export function createStoryScene(canvas: HTMLCanvasElement, reducedMotion: boolean): StoryScene {
-  const { renderer, scene, camera, resize } = createStage(canvas);
+  const stage = createStage(canvas);
+  const { renderer, scene, camera } = stage;
+  const hero = document.querySelector<HTMLElement>(".t.hero");
+  const framing = { aspect: camera.aspect, heroTextTop: 0.6 };
+  const resize = () => {
+    stage.resize();
+    framing.aspect = camera.aspect;
+    if (hero) framing.heroTextTop = hero.getBoundingClientRect().top / innerHeight;
+  };
+  resize();
   const particles = createParticles(scene, PLATE_HEIGHT);
   const blockLines = createFrameLines(scene, 3.3, 2.3, 10);
   const plateLines = createFrameLines(scene, PLATE_WIDTH, PLATE_DEPTH, 24);
@@ -40,7 +49,7 @@ export function createStoryScene(canvas: HTMLCanvasElement, reducedMotion: boole
     documents.update(p);
     icon.update(p, time);
 
-    cameraPose(p, camera.aspect, position, look);
+    cameraPose(p, framing, position, look);
     camera.position.copy(position);
     camera.position.x += pointer.x * 0.7;
     camera.position.y -= pointer.y * 0.4;

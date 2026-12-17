@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { easeInOut } from "../story/timeline";
+import { clamp, easeInOut } from "../story/timeline";
 
 type Triple = [number, number, number];
 
@@ -42,27 +42,42 @@ const inPullBackRange = (p: number) => p >= PULL_BACK_RANGE[0] && p <= PULL_BACK
 
 export const SHOTS = pulledBack((p) => (inPullBackRange(p) ? PULL_BACK : 1));
 
-const PORTRAIT_HERO_PULL_BACK = 1.6;
+const PORTRAIT_HERO_PULL_BACK = 1.15;
 const PORTRAIT_PULL_BACK = 1.3;
 const PORTRAIT_HERO_END = 0.03;
-
-const PORTRAIT_HERO_LIFT = 3.6;
-
-function lifted(shot: Shot, lift: number): Shot {
-  const down = (v: Triple): Triple => [v[0], v[1] - lift, v[2]];
-  return { ...shot, position: down(shot.position), look: down(shot.look) };
-}
 
 export const PORTRAIT_SHOTS = pulledBack((p) => {
   if (p <= PORTRAIT_HERO_END) return PORTRAIT_HERO_PULL_BACK;
   return inPullBackRange(p) ? PORTRAIT_PULL_BACK : 1;
-}).map((shot) => (shot.p <= PORTRAIT_HERO_END ? lifted(shot, PORTRAIT_HERO_LIFT) : shot));
+});
+
+const HERO_LIFT_WHEN_TEXT_STARTS_HIGH = 1.5;
+const HERO_TEXT_HIGH = 0.4;
+const HERO_LIFT_PER_SCREEN = 16;
+const PORTRAIT_HERO_SHIFT = -0.2;
+const HERO_LEAVE = [0.025, 0.09] as const;
+
+function heroWeight(p: number) {
+  return 1 - easeInOut(clamp((p - HERO_LEAVE[0]) / (HERO_LEAVE[1] - HERO_LEAVE[0]), 0, 1));
+}
+
+const HERO_PULL_BACK_PER_LIFT = 0.3;
+
+function heroRoom(heroTextTop: number) {
+  const lift = HERO_LIFT_WHEN_TEXT_STARTS_HIGH - HERO_LIFT_PER_SCREEN * (heroTextTop - HERO_TEXT_HIGH);
+  return { drop: Math.max(0, -lift), pullBack: 1 + Math.max(0, lift) * HERO_PULL_BACK_PER_LIFT };
+}
 
 const scratch = new THREE.Vector3();
 
 const PORTRAIT = 1.1;
 
-export function cameraPose(p: number, aspect: number, position: THREE.Vector3, look: THREE.Vector3) {
+export interface Framing {
+  aspect: number;
+  heroTextTop: number;
+}
+
+export function cameraPose(p: number, { aspect, heroTextTop }: Framing, position: THREE.Vector3, look: THREE.Vector3) {
   const shots = aspect < PORTRAIT ? PORTRAIT_SHOTS : SHOTS;
   let i = 0;
   while (i < shots.length - 2 && p > shots[i + 1].p) i++;
@@ -73,4 +88,12 @@ export function cameraPose(p: number, aspect: number, position: THREE.Vector3, l
   position.set(...from.position).lerp(scratch.set(...to.position), t);
   const narrowScale = aspect < PORTRAIT ? 1 + (PORTRAIT - aspect) * 0.5 : 1;
   position.sub(look).multiplyScalar(narrowScale).add(look);
+  if (aspect < PORTRAIT) {
+    const weight = heroWeight(p);
+    const { drop, pullBack } = heroRoom(heroTextTop);
+    position.sub(look).multiplyScalar(1 + (pullBack - 1) * weight).add(look);
+    const offset = scratch.set(PORTRAIT_HERO_SHIFT, drop, 0).multiplyScalar(weight);
+    position.add(offset);
+    look.add(offset);
+  }
 }
