@@ -1,0 +1,9 @@
+{
+  "revision": 1,
+  "effectiveDate": "2026-12-17",
+  "summary": "First version of the Terms of Use and the Privacy Policy.",
+  "documents": {
+    "terms": "https://incognito-byte.github.io/Dominium/terms-1.html",
+    "privacy": "https://incognito-byte.github.io/Dominium/privacy-1.html"
+  }
+}
