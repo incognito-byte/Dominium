@@ -42,7 +42,7 @@ const CLOUD_BLOBS: readonly [number, number, number, number][] = [
   [2.9, -0.4, 0.2, 0.9],
   [-2.9, -0.45, 0.1, 0.85],
 ];
-const BLOCK_COLORS = [0x6e3424, 0x9a4f38, 0xb9674e, 0xd38a6f, 0xe7b8a2, 0xf1d9cb].map((hex) => new THREE.Color(hex));
+const BLOCK_COLORS = [0x0b3d37, 0x0e4b43, 0x115e54, 0x3f8a7e, 0x9cc9bf, 0xdceee9].map((hex) => new THREE.Color(hex));
 
 export function seededRandom(seed: number) {
   let s = seed;

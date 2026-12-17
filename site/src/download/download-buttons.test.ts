@@ -24,12 +24,11 @@ describe("applyOffer", () => {
       label: "Download for macOS",
       url: "https://github.com/incognito-byte/Dominium/releases/download/v0.1.3/Dominium-0.1.3-mac-arm64.dmg",
       fileName: "Dominium-0.1.3-mac-arm64.dmg",
-      note: "Version 0.1.3 · Apple silicon",
     });
     const link = root.querySelector("a")!;
     expect(link.textContent).toBe("Download for macOS");
     expect(link.getAttribute("href")).toContain("Dominium-0.1.3-mac-arm64.dmg");
-    expect(root.querySelector("[data-download-note]")!.textContent).toBe("Version 0.1.3 · Apple silicon");
+    expect(root.querySelector("[data-download-note]")!.textContent).toBe("");
     expect(root.dataset.state).toBe("download");
   });
 

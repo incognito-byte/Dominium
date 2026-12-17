@@ -30,7 +30,6 @@ describe("chooseOffer", () => {
       kind: "download",
       label: "Download for macOS",
       fileName: "Dominium-0.1.3-mac-arm64.dmg",
-      note: "Version 0.1.3 · Apple silicon",
     });
   });
 
@@ -46,7 +45,7 @@ describe("chooseOffer", () => {
 
   it("gives Windows on ARM the ARM installer", () => {
     const offer = chooseOffer([v013], { os: "windows", arch: "arm64" });
-    expect(offer).toMatchObject({ fileName: "Dominium-0.1.3-windows-arm64.exe", note: "Version 0.1.3 · Windows on ARM" });
+    expect(offer).toMatchObject({ fileName: "Dominium-0.1.3-windows-arm64.exe" });
   });
 
   it("falls back to the x64 installer when a release has no ARM build", () => {

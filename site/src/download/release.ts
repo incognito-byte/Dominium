@@ -17,13 +17,13 @@ export interface Release {
 }
 
 export type Offer =
-  | { kind: "download"; label: string; url: string; fileName: string; note: string }
+  | { kind: "download"; label: string; url: string; fileName: string }
   | { kind: "releases-page"; label: string; url: string }
   | { kind: "unsupported"; reason: "intel-mac" | "mobile" | "other-os"; message: string; url: string };
 
 interface Target {
   label: string;
-  files: { pattern: RegExp; note: string }[];
+  files: RegExp[];
 }
 
 function targetFor(platform: Platform): Target | Offer {
@@ -37,10 +37,10 @@ function targetFor(platform: Platform): Target | Offer {
           url: RELEASES_PAGE,
         };
       }
-      return { label: "Download for macOS", files: [{ pattern: /-mac-arm64\.dmg$/, note: "Apple silicon" }] };
+      return { label: "Download for macOS", files: [/-mac-arm64\.dmg$/] };
     case "windows": {
-      const x64 = { pattern: /-windows-x64\.exe$/, note: "64-bit" };
-      const arm = { pattern: /-windows-arm64\.exe$/, note: "Windows on ARM" };
+      const x64 = /-windows-x64\.exe$/;
+      const arm = /-windows-arm64\.exe$/;
       return { label: "Download for Windows", files: platform.arch === "arm64" ? [arm, x64] : [x64] };
     }
     case "ios":
@@ -68,9 +68,9 @@ function newestFirst(releases: Release[]): Release[] {
 }
 
 function findFile(release: Release, target: Target) {
-  for (const file of target.files) {
-    const asset = release.assets.find((candidate) => file.pattern.test(candidate.name));
-    if (asset) return { asset, note: file.note };
+  for (const pattern of target.files) {
+    const asset = release.assets.find((candidate) => pattern.test(candidate.name));
+    if (asset) return asset;
   }
   return undefined;
 }
@@ -82,16 +82,9 @@ export function chooseOffer(releases: Release[], platform: Platform): Offer {
   const ordered = newestFirst(releases);
   const candidates = [...ordered.filter((release) => !release.prerelease), ...ordered.filter((release) => release.prerelease)];
   for (const release of candidates) {
-    const match = findFile(release, target);
-    if (!match) continue;
-    const version = release.tag_name.replace(/^v/, "");
-    return {
-      kind: "download",
-      label: target.label,
-      url: match.asset.browser_download_url,
-      fileName: match.asset.name,
-      note: `Version ${version} · ${match.note}`,
-    };
+    const asset = findFile(release, target);
+    if (!asset) continue;
+    return { kind: "download", label: target.label, url: asset.browser_download_url, fileName: asset.name };
   }
   return { kind: "releases-page", label: target.label, url: RELEASES_PAGE };
 }

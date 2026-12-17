@@ -2,13 +2,13 @@ import * as THREE from "three";
 
 export const FONT = '"Inter Tight", system-ui, sans-serif';
 export const COLORS = {
-  ink: "#1f1d1a",
-  muted: "#7a746a",
-  accent: "#b9674e",
-  accentInk: "#9a4f38",
-  soft: "#f5e6de",
-  good: "#4f8f63",
-  card: "#fffdf9",
+  ink: "#132220",
+  muted: "#596d69",
+  accent: "#115e54",
+  accentInk: "#0e4b43",
+  soft: "#dceee9",
+  good: "#147a52",
+  card: "#ffffff",
 } as const;
 
 export type Paint<S> = (c: CanvasRenderingContext2D, width: number, depth: number, state: S) => void;

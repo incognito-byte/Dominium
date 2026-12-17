@@ -13,7 +13,7 @@ export function applyOffer(root: HTMLElement, offer: Offer): void {
     return;
   }
   link.textContent = offer.label;
-  if (note) note.textContent = offer.kind === "download" ? offer.note : "";
+  if (note) note.textContent = "";
 }
 
 export async function setUpDownloadButtons(): Promise<void> {
