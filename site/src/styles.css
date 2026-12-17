@@ -249,6 +249,13 @@ nav a:hover {
   pointer-events: auto;
 }
 
+.foot .legal {
+  display: flex;
+  gap: 18px;
+  font-size: 13px;
+  font-weight: 400;
+}
+
 .steps {
   display: flex;
   gap: 6px;

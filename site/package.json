@@ -8,13 +8,15 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "notices": "node scripts/build-notices.ts"
   },
   "dependencies": {
     "@fontsource/inter-tight": "^5.3.1",
     "three": "0.187.0"
   },
   "devDependencies": {
+    "@types/node": "^26.6.12",
     "@types/three": "^0.187.0",
     "jsdom": "^31.3.0",
     "typescript": "~6.0.3",
