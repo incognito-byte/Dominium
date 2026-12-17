@@ -12,8 +12,6 @@ export default defineConfig({
         privacy: page("privacy.html"),
         terms: page("terms.html"),
         licenses: page("licenses.html"),
-        conditions: page("conditions.html"),
-        confidentialite: page("confidentialite.html"),
       },
     },
   },
