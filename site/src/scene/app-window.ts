@@ -66,14 +66,14 @@ function wrapLines(c: CanvasRenderingContext2D, text: string, maxWidth: number):
 }
 
 const paintPlate: Paint<object> = (c, width, depth) => {
-  fillCard(c, width, depth, "#e6e8e6");
+  fillCard(c, width, depth, "#e4ddd0");
   ["#e46b5a", "#e9b44c", "#6cbf62"].forEach((color, i) => fillDot(c, 0.28 + i * 0.17, 0.24, 0.055, color));
-  c.fillStyle = "#dcdfdc";
+  c.fillStyle = "#e9e3d8";
   for (let x = 0.4; x < width; x += 0.3) for (let y = 0.5; y < depth; y += 0.3) c.fillRect(x, y, 0.018, 0.018);
 };
 
 const paintSidebar: Paint<ChatState> = (c, width, depth, state) => {
-  fillCard(c, width, depth, "#f3f4f3");
+  fillCard(c, width, depth, "#ede7dc");
   drawMark(c, 0.25, 0.32, 0.17, COLORS.ink);
   drawText(c, "Dominium", 0.4, 0.38, 0.19, 700);
   ["New chat", "Models", "Agents", "Sessions"].forEach((name, i) => drawText(c, name, 0.24, 0.82 + i * 0.3, 0.15, 500));
@@ -95,7 +95,7 @@ const paintHeader: Paint<ChatState> = (c, width, depth, state) => {
   fillCard(c, width, depth);
   drawText(c, state.files ? "Lease review" : "Lisbon trip", 0.24, 0.35, 0.18, 600);
   if (state.online) {
-    c.fillStyle = "#e3efeb";
+    c.fillStyle = "#e7efe8";
     roundRect(c, width - 1.4, 0.1, 1.2, 0.35, 0.17);
     c.fill();
     drawText(c, "Online", width - 0.8, 0.33, 0.14, 600, COLORS.good, "center");
@@ -108,7 +108,7 @@ const paintHeader: Paint<ChatState> = (c, width, depth, state) => {
 };
 
 const paintBubble: Paint<{ files: boolean }> = (c, width, depth, state) => {
-  fillCard(c, width, depth, "#f0f1f0");
+  fillCard(c, width, depth, "#ece4d8");
   drawText(c, state.files ? SECOND_QUESTION : FIRST_QUESTION, width - 0.22, 0.35, 0.16, 500, COLORS.ink, "right");
 };
 
@@ -151,12 +151,12 @@ const paintComposer: Paint<ComposerState> = (c, width, depth, state) => {
     x += 2.2;
   }
   const placeholder = state.attachment ? "" : "Ask anything";
-  drawText(c, state.draft || placeholder, x, 0.42, 0.16, 400, state.draft ? COLORS.ink : "#9a9f9d");
-  c.fillStyle = "#f0f1f0";
+  drawText(c, state.draft || placeholder, x, 0.42, 0.16, 400, state.draft ? COLORS.ink : "#a49d92");
+  c.fillStyle = "#efe9df";
   roundRect(c, width - 2.05, 0.17, 1.35, 0.36, 0.18);
   c.fill();
   drawText(c, "Auto · Everyday", width - 1.38, 0.4, 0.13, 500, COLORS.muted, "center");
-  fillDot(c, width - 0.38, 0.35, 0.17, state.draft ? COLORS.ink : "#cfd2d0");
+  fillDot(c, width - 0.38, 0.35, 0.17, state.draft ? COLORS.ink : "#d8d0c3");
   c.strokeStyle = "#fff";
   c.lineWidth = 0.03;
   c.lineCap = "round";

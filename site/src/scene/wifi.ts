@@ -38,12 +38,12 @@ export function createWifi(scene: THREE.Scene) {
   scene.add(group);
 
   const card = createSlab<{ on: boolean }>(2.5, 1.15, 0.08, 0.22, (c, width, _depth, state) => {
-    fillCard(c, width, 1.15, "#ffffff");
+    fillCard(c, width, 1.15, "#fbf9f4");
     drawText(c, "Wi-Fi", 0.26, 0.5, 0.24, 600);
     drawText(c, state.on ? "Home network" : "Off", 0.26, 0.84, 0.15, 400, COLORS.muted);
     const x = width - 0.98;
     const y = 0.36;
-    c.fillStyle = state.on ? COLORS.good : "#cfd2d0";
+    c.fillStyle = state.on ? COLORS.good : "#cfc8bc";
     roundRect(c, x, y, 0.72, 0.42, 0.21);
     c.fill();
     fillDot(c, state.on ? x + 0.51 : x + 0.21, y + 0.21, 0.16, "#fff");
@@ -56,7 +56,7 @@ export function createWifi(scene: THREE.Scene) {
   const arcs = [0.3, 0.55, 0.8].map((radius) => {
     const arc = new THREE.Mesh(
       new THREE.TorusGeometry(radius, 0.055, 10, 40, Math.PI / 2),
-      new THREE.MeshStandardMaterial({ color: 0x161a19, roughness: 0.5, transparent: true }),
+      new THREE.MeshStandardMaterial({ color: 0x1f1d1a, roughness: 0.5, transparent: true }),
     );
     arc.rotation.z = Math.PI / 4;
     arc.castShadow = true;
@@ -65,13 +65,13 @@ export function createWifi(scene: THREE.Scene) {
   });
   const dot = new THREE.Mesh(
     new THREE.SphereGeometry(0.09, 16, 12),
-    new THREE.MeshStandardMaterial({ color: 0x161a19, transparent: true }),
+    new THREE.MeshStandardMaterial({ color: 0x1f1d1a, transparent: true }),
   );
   dot.castShadow = true;
   sign.add(dot);
   const slash = new THREE.Mesh(
     new THREE.BoxGeometry(1.3, 0.08, 0.08),
-    new THREE.MeshStandardMaterial({ color: 0x115e54, transparent: true }),
+    new THREE.MeshStandardMaterial({ color: 0xb9674e, transparent: true }),
   );
   slash.rotation.z = -Math.PI / 4;
   slash.position.set(0, 0.42, 0.1);
@@ -84,7 +84,7 @@ export function createWifi(scene: THREE.Scene) {
 
   const ripple = new THREE.Mesh(
     new THREE.RingGeometry(0.2, 0.26, 40),
-    new THREE.MeshBasicMaterial({ color: 0x115e54, transparent: true, opacity: 0, side: THREE.DoubleSide }),
+    new THREE.MeshBasicMaterial({ color: 0xb9674e, transparent: true, opacity: 0, side: THREE.DoubleSide }),
   );
   ripple.position.copy(TOGGLE);
   ripple.rotation.x = -Math.PI / 2;
@@ -110,7 +110,7 @@ export function createWifi(scene: THREE.Scene) {
       const fade = easeOut(progress(off, i * 0.12, i * 0.12 + 0.6));
       arc.position.y = -fade * 0.06 * (i + 1);
       arc.material.opacity = opacity * (1 - fade * 0.55);
-      arc.material.color.setHex(fade > 0.4 ? 0x8a8f8d : 0x161a19);
+      arc.material.color.setHex(fade > 0.4 ? 0x8a847a : 0x1f1d1a);
     });
     dot.material.opacity = opacity;
     const slashIn = easeOut(progress(off, 0.25, 1));

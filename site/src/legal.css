@@ -1,10 +1,10 @@
 :root {
-  --bg: #f6f6f4;
-  --ink: #161a19;
-  --muted: #555b59;
-  --line: #dcdedb;
-  --accent: #115e54;
-  --accent-ink: #0e4b43;
+  --bg: #f3f0eb;
+  --ink: #1f1d1a;
+  --muted: #55514a;
+  --line: #d9d2c6;
+  --accent: #b9674e;
+  --accent-ink: #9a4f38;
   --gutter: clamp(20px, 5vw, 64px);
 }
 
@@ -98,7 +98,7 @@ a:focus-visible {
   margin: 0 0 32px;
   padding: 20px 24px;
   border-left: 3px solid var(--accent);
-  background: #ffffff;
+  background: #fffdf9;
 }
 
 .summary p {
@@ -134,7 +134,7 @@ th {
 }
 
 .placeholder {
-  background: #e3efeb;
+  background: #f5e6de;
   padding: 0 4px;
   border-radius: 4px;
 }

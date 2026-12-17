@@ -1,10 +1,10 @@
 :root {
-  --bg: #ecedeb;
-  --ink: #161a19;
-  --muted: #555b59;
-  --accent: #115e54;
-  --accent-ink: #0e4b43;
-  --paper: #f6f6f4;
+  --bg: #e7e4de;
+  --ink: #1f1d1a;
+  --muted: #55514a;
+  --accent: #b9674e;
+  --accent-ink: #9a4f38;
+  --paper: #f6f3ee;
   --gutter: clamp(16px, 4vw, 64px);
 }
 
@@ -19,7 +19,7 @@ body {
 }
 
 body {
-  background: radial-gradient(120% 100% at 70% 0%, #f7f7f5 0, var(--bg) 50%, #dcdedb 100%);
+  background: radial-gradient(120% 100% at 70% 0%, #f3f0eb 0, var(--bg) 50%, #d6d1c8 100%);
   color: var(--ink);
   font: 17px/1.5 "Inter Tight", system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -27,7 +27,7 @@ body {
 }
 
 ::selection {
-  background: #115e5440;
+  background: #b9674e40;
 }
 
 a:focus-visible {
@@ -220,7 +220,7 @@ nav a:hover {
   height: 10px;
   border-radius: 50%;
   background: var(--accent);
-  box-shadow: 0 0 0 6px #115e5430;
+  box-shadow: 0 0 0 6px #b9674e30;
 }
 
 .call b {
@@ -265,7 +265,7 @@ nav a:hover {
   width: 34px;
   height: 3px;
   border-radius: 2px;
-  background: #161a1922;
+  background: #1f1d1a22;
   overflow: hidden;
   position: relative;
 }
