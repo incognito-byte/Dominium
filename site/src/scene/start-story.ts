@@ -6,8 +6,13 @@ import { clamp } from "../story/timeline";
 
 const SCROLL_SMOOTHING = 0.075;
 
+function scrollRange() {
+  const page = document.documentElement;
+  return page.scrollHeight - page.clientHeight;
+}
+
 function scrollProgress() {
-  const max = document.documentElement.scrollHeight - innerHeight;
+  const max = scrollRange();
   return max > 0 ? clamp(scrollY / max, 0, 1) : 0;
 }
 
@@ -15,7 +20,7 @@ function wireJumpLinks(reducedMotion: boolean) {
   document.querySelectorAll<HTMLElement>("[data-go]").forEach((link) =>
     link.addEventListener("click", (event) => {
       event.preventDefault();
-      const max = document.documentElement.scrollHeight - innerHeight;
+      const max = scrollRange();
       scrollTo({ top: max * Number(link.dataset.go), behavior: reducedMotion ? "auto" : "smooth" });
     }),
   );

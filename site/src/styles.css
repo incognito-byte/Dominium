@@ -55,7 +55,11 @@ a:focus-visible {
 
 .hud {
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 100vh;
+  height: 100svh;
   pointer-events: none;
   z-index: 2;
 }
