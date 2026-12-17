@@ -48,7 +48,7 @@ function targetFor(platform: Platform): Target | Offer {
       return {
         kind: "unsupported",
         reason: "mobile",
-        message: "Dominium is a desktop app. Open this page on your Mac or PC to download it.",
+        message: "Dominium runs on Mac and Windows. Send yourself the link and download it there.",
         url: RELEASES_PAGE,
       };
     default:

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { QUALITY } from "./quality";
 
 export const FONT = '"Inter Tight", system-ui, sans-serif';
 export const COLORS = {
@@ -94,8 +95,9 @@ export function createSlab<S>(
   height: number,
   radius: number,
   paint: Paint<S>,
-  pixelsPerUnit = 230,
+  basePixelsPerUnit = 230,
 ): Slab<S> {
+  const pixelsPerUnit = basePixelsPerUnit * QUALITY.texelScale;
   const geometry = new THREE.ExtrudeGeometry(roundedShape(width, depth, radius), {
     depth: height,
     bevelEnabled: false,

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { QUALITY } from "./quality";
 
 export interface Stage {
   renderer: THREE.WebGLRenderer;
@@ -12,7 +13,7 @@ function addLights(scene: THREE.Scene) {
   const sun = new THREE.DirectionalLight(0xfff1e2, 0.9 * Math.PI);
   sun.position.set(-6, 14, 8);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.mapSize.set(QUALITY.shadowMapSize, QUALITY.shadowMapSize);
   Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, near: 1, far: 40 });
   sun.shadow.radius = 6;
   sun.shadow.bias = -0.0005;
@@ -29,9 +30,10 @@ function addGround(scene: THREE.Scene) {
   scene.add(ground);
 
   const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 1024;
+  canvas.width = canvas.height = QUALITY.groundTextureSize;
   const c = canvas.getContext("2d")!;
-  c.filter = "blur(28px)";
+  c.scale(QUALITY.groundTextureSize / 1024, QUALITY.groundTextureSize / 1024);
+  c.filter = `blur(${28 * (QUALITY.groundTextureSize / 1024)}px)`;
   c.fillStyle = "rgba(255,255,255,.55)";
   c.translate(512, 512);
   c.rotate(-0.55);
@@ -53,7 +55,7 @@ function addGround(scene: THREE.Scene) {
 export function createStage(canvas: HTMLCanvasElement): Stage {
   THREE.ColorManagement.enabled = false;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, QUALITY.pixelRatio));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -68,6 +70,7 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
     const height = innerHeight;
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
+    camera.fov = camera.aspect < 1.1 ? 30 + (1.1 - camera.aspect) * 22 : 30;
     if (width / height > 1.1) camera.setViewOffset(width, height, -width * 0.2, 0, width, height);
     else camera.setViewOffset(width, height, 0, height * 0.16, width, height);
     camera.updateProjectionMatrix();

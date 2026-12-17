@@ -65,6 +65,7 @@ export async function setUpDownloadButtons(): Promise<void> {
   if (roots.length === 0) return;
   const platform = await detectPlatform();
   const placeholder = chooseOffer([], platform);
+  if (placeholder.kind === "unsupported" && placeholder.reason === "mobile") document.documentElement.dataset.device = "phone";
   roots.forEach((root) => applyOffer(root, placeholder));
   if (placeholder.kind === "unsupported") return;
   const offer = chooseOffer(await fetchReleases(), platform);

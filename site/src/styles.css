@@ -291,6 +291,14 @@ nav a:hover {
   display: block;
 }
 
+[data-device="phone"] .dl {
+  display: none;
+}
+
+[data-device="phone"] .hero [data-download-note] {
+  display: none;
+}
+
 @media (max-width: 820px) {
   nav a:not(.dl) {
     display: none;
@@ -314,124 +322,37 @@ nav a:hover {
   }
 }
 
-.still {
-  display: none;
-}
-
-.nowrap {
-  white-space: nowrap;
-}
-
-@media (max-width: 760px), (max-height: 500px) and (pointer: coarse) {
-  body {
-    background: var(--bg);
-  }
-
-  #gl,
-  .scroller,
-  .call,
-  .steps,
-  .no-webgl-note {
-    display: none !important;
-  }
-
-  .hud {
-    position: static;
-    pointer-events: auto;
-  }
-
-  header {
-    position: static;
-    padding: max(14px, env(safe-area-inset-top)) var(--gutter) 14px;
-  }
-
-  header nav {
-    display: none;
-  }
-
-  main {
-    padding: 0 var(--gutter);
-  }
-
+@media (max-height: 500px) and (orientation: landscape) {
   .t {
-    position: static;
+    top: auto;
+    bottom: 40px;
     transform: none;
-    width: auto;
-    opacity: 1 !important;
-    margin: 0 0 96px;
+    width: min(54vw, 520px);
   }
-
-  .t.hero {
-    margin-top: 36px;
-  }
-
-  .t .w,
-  .t [data-reveal],
-  .t p {
-    opacity: 1 !important;
-    transform: none !important;
-  }
-
   .t h1 {
-    font-size: clamp(42px, 12.5vw, 64px);
-    margin-bottom: 18px;
+    font-size: 34px;
+    margin-bottom: 10px;
   }
-
   .t h2 {
-    font-size: clamp(34px, 9.6vw, 52px);
-    margin-bottom: 14px;
+    font-size: 30px;
+    margin-bottom: 10px;
   }
-
   .t p {
-    font-size: 17px;
-    max-width: 34em;
+    font-size: 14px;
   }
-
-  .cta {
-    margin-top: 28px;
-    align-items: stretch;
+  .t .cta {
+    margin-top: 14px;
   }
-
-  .btn {
-    justify-content: center;
-    min-height: 54px;
+  .t .btn {
+    min-height: 44px;
   }
+}
 
-  .still {
-    display: block;
-    margin: 0 0 28px;
-    border-radius: 22px;
-    overflow: hidden;
-    background: #ebe8e3;
-    box-shadow: 0 1px 0 #ffffff80 inset, 0 18px 40px -24px #4a3a2a55;
-  }
-
-  .hero .still {
-    margin: 44px 0 0;
-  }
-
-  .still img {
-    display: block;
-    width: 100%;
-    height: auto;
-  }
-
-  .foot {
-    position: static;
-    display: block;
-    padding: 28px var(--gutter) max(28px, env(safe-area-inset-bottom));
-    border-top: 1px solid #1f1d1a14;
-  }
-
-  .foot .legal {
-    flex-wrap: wrap;
-    gap: 0 22px;
+@media (max-width: 820px) and (max-height: 700px) and (orientation: portrait) {
+  .t p {
     font-size: 15px;
   }
-
-  .foot .legal a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
+  .hero > .meta {
+    font-size: 12px;
   }
 }

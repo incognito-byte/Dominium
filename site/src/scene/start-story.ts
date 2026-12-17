@@ -33,7 +33,7 @@ function tryCreateScene(canvas: HTMLCanvasElement, reducedMotion: boolean): Stor
   }
 }
 
-export async function startStory(isPaused: () => boolean) {
+export async function startStory() {
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   wireJumpLinks(reducedMotion);
   const text = createStoryText(document.getElementById("steps")!);
@@ -60,11 +60,9 @@ export async function startStory(isPaused: () => boolean) {
     smoothed = smoothed < 0 || reducedMotion ? target : smoothed + (target - smoothed) * SCROLL_SMOOTHING;
     if (Math.abs(target - smoothed) < 1e-5) smoothed = target;
     const time = reducedMotion ? 0 : (now - startedAt) / 1000;
-    if (!isPaused()) {
-      scene?.render(smoothed, time, pointer);
-      text.update(smoothed);
-      callouts?.update(smoothed);
-    }
+    scene?.render(smoothed, time, pointer);
+    text.update(smoothed);
+    callouts?.update(smoothed);
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
