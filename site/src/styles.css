@@ -291,11 +291,8 @@ nav a:hover {
   display: block;
 }
 
-[data-device="phone"] .dl {
-  display: none;
-}
-
-[data-device="phone"] .hero [data-download-note] {
+[data-device="phone"] .dl,
+[data-download-cta][hidden] {
   display: none;
 }
 

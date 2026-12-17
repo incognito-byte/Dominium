@@ -51,44 +51,13 @@ describe("applyOffer", () => {
     expect(root.dataset.state).toBe("unsupported");
   });
 
-  const mobile = {
-    kind: "unsupported",
-    reason: "mobile",
-    message: "Dominium is a desktop app. Open this page on your Mac or PC to download it.",
-    url: RELEASES_PAGE,
-  } as const;
-  const page = "https://incognito-byte.github.io/Dominium/";
-
-  it("offers to send the page to a computer instead of a download on phones", async () => {
-    const shared: ShareData[] = [];
-    applyOffer(root, mobile, { url: page, share: async (data) => void shared.push(data) });
-    const link = root.querySelector("a")!;
-    expect(link.textContent).toBe("Send the link to my computer");
-    expect(link.getAttribute("href")).toBe(page);
-    expect(root.dataset.state).toBe("share");
-    expect(root.querySelector("[data-download-note]")!.textContent).toContain("desktop app");
-    link.click();
-    await Promise.resolve();
-    expect(shared).toEqual([expect.objectContaining({ url: page })]);
-  });
-
-  it("copies the link when the phone has no share sheet", async () => {
-    const copied: string[] = [];
-    applyOffer(root, mobile, { url: page, copy: async (text) => void copied.push(text) });
-    const link = root.querySelector("a")!;
-    link.click();
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(copied).toEqual([page]);
-    expect(link.textContent).toBe("Link copied");
-  });
-
-  it("adds the share action once when the offer is applied again", async () => {
-    const shared: ShareData[] = [];
-    const target = { url: page, share: async (data: ShareData) => void shared.push(data) };
-    applyOffer(root, mobile, target);
-    applyOffer(root, mobile, target);
-    root.querySelector("a")!.click();
-    await Promise.resolve();
-    expect(shared).toHaveLength(1);
+  it("shows no download button on phones", () => {
+    applyOffer(root, {
+      kind: "unsupported",
+      reason: "mobile",
+      message: "Dominium is a desktop app. Open this page on your Mac or PC to download it.",
+      url: RELEASES_PAGE,
+    });
+    expect(root.hidden).toBe(true);
   });
 });
