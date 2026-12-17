@@ -1,8 +1,10 @@
 import * as THREE from "three";
 import { PLATE_HEIGHT } from "../scene/app-window";
-import { TIMELINE as T, clamp, fadeWindow, progress } from "./timeline";
+import { TIMELINE as T, fadeWindow, progress } from "./timeline";
 
-const CALLOUT_WIDTH = 230;
+const DOT_LEFT = 10;
+const DOT_SIZE = 10;
+const EDGE = 8;
 const MODEL_LABEL = new THREE.Vector3(1.8, 2.3, 0);
 const CHAT_LABEL = new THREE.Vector3(3.3, PLATE_HEIGHT + 0.3, 0.6);
 const WIFI_OFFSET = new THREE.Vector3(0.9, 0.3, 0);
@@ -26,8 +28,12 @@ export function createCallouts(camera: THREE.Camera, wifiSign: THREE.Object3D) {
     target.element.style.opacity = String(opacity);
     if (opacity <= 0) return;
     projected.copy(world).project(camera);
-    const x = clamp((projected.x * 0.5 + 0.5) * innerWidth + 10, 8, innerWidth - CALLOUT_WIDTH);
+    const dotLeft = (projected.x * 0.5 + 0.5) * innerWidth + DOT_LEFT;
     const y = (-projected.y * 0.5 + 0.5) * innerHeight - 16;
+    const width = target.element.offsetWidth;
+    const flip = dotLeft + width > innerWidth - EDGE;
+    target.element.classList.toggle("flip", flip);
+    const x = flip ? dotLeft + DOT_SIZE - width : dotLeft;
     target.element.style.transform = `translate(${x}px, ${y}px)`;
   }
 

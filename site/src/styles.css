@@ -214,6 +214,10 @@ nav a:hover {
   font-size: 14px;
 }
 
+.call.flip {
+  flex-direction: row-reverse;
+}
+
 .call i {
   flex: none;
   width: 10px;
