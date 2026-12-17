@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 export const SITE_URL = "https://incognito-byte.github.io/Dominium/";
 export const AGREEMENT_FILE = "agreement.json";
 export const REVISIONS_FILE = "legal-revisions.json";
+export const HISTORY_FILE = "agreement-history.json";
 export const DOCUMENTS = ["terms", "privacy"] as const;
 
 export type DocumentName = (typeof DOCUMENTS)[number];
@@ -21,7 +22,16 @@ export interface AgreementRecord {
   documents: Record<DocumentName, string>;
 }
 
-export type ReadPage = (fileName: string) => string | null;
+export interface PublishedRevision extends Revision {
+  documents: Record<DocumentName, string>;
+}
+
+export interface SiteFiles {
+  read(fileName: string): string | null;
+  list(): readonly string[];
+}
+
+const NUMBERED_PAGE = /^(terms|privacy)-(\d+)\.html$/;
 
 const MONTHS = [
   "January", "February", "March", "April", "May", "June",
@@ -63,9 +73,21 @@ function checkRevisionShape(entry: Revision, index: number): string[] {
   return errors;
 }
 
-export function checkRevisions(revisions: readonly Revision[], readPage: ReadPage): string[] {
-  if (revisions.length === 0) return ["There must be at least one agreement revision."];
-  const errors = revisions.flatMap(checkRevisionShape);
+function checkNoUnrecordedCopies(revisions: readonly Revision[], files: readonly string[]): string[] {
+  return files
+    .map((file) => ({ file, match: NUMBERED_PAGE.exec(file) }))
+    .filter(({ match }) => match !== null && Number(match[2]) > revisions.length)
+    .map(
+      ({ file }) =>
+        `${file} has no entry in ${REVISIONS_FILE}. A published revision was removed from the history; restore its entry instead of reusing its number.`,
+    );
+}
+
+export function checkRevisions(revisions: readonly Revision[], site: SiteFiles): string[] {
+  const readPage = (fileName: string) => site.read(fileName);
+  const unrecorded = checkNoUnrecordedCopies(revisions, site.list());
+  if (revisions.length === 0) return ["There must be at least one agreement revision.", ...unrecorded];
+  const errors = [...revisions.flatMap(checkRevisionShape), ...unrecorded];
   if (errors.length > 0) return errors;
 
   revisions.forEach((entry, index) => {
@@ -103,18 +125,64 @@ export function checkRevisions(revisions: readonly Revision[], readPage: ReadPag
   return errors;
 }
 
+function documentLinks(revision: number): Record<DocumentName, string> {
+  return Object.fromEntries(
+    DOCUMENTS.map((name) => [name, `${SITE_URL}${archivedPage(name, revision)}`]),
+  ) as Record<DocumentName, string>;
+}
+
 export function agreementRecord(revisions: readonly Revision[]): AgreementRecord {
   const latest = revisions[revisions.length - 1];
-  const documents = Object.fromEntries(
-    DOCUMENTS.map((name) => [name, `${SITE_URL}${archivedPage(name, latest.revision)}`]),
-  ) as Record<DocumentName, string>;
   return {
     revision: latest.revision,
     effectiveDate: latest.effectiveDate,
     summary: latest.summary,
-    documents,
+    documents: documentLinks(latest.revision),
   };
 }
+
+export function publishedHistory(revisions: readonly Revision[]): PublishedRevision[] {
+  return revisions.map((entry) => ({ ...entry, documents: documentLinks(entry.revision) }));
+}
+
+function sameRevision(a: Revision, b: Revision): boolean {
+  return (
+    a.revision === b.revision &&
+    a.effectiveDate === b.effectiveDate &&
+    a.summary === b.summary &&
+    DOCUMENTS.every((name) => a.fingerprints[name] === b.fingerprints[name])
+  );
+}
+
+export function checkAgainstPublished(local: readonly Revision[], published: readonly Revision[]): string[] {
+  return published.flatMap((live) => {
+    const mine = local.find((entry) => entry.revision === live.revision);
+    if (!mine) return [`Revision ${live.revision} is published but missing from ${REVISIONS_FILE}. Restore it.`];
+    if (!sameRevision(mine, live)) {
+      return [`Revision ${live.revision} in ${REVISIONS_FILE} differs from the published revision. Published revisions must not change.`];
+    }
+    return [];
+  });
+}
+
+export type FetchText = (url: string) => Promise<{ status: number; text: string }>;
+
+export async function fetchPublishedHistory(fetchText: FetchText): Promise<Revision[]> {
+  const url = `${SITE_URL}${HISTORY_FILE}`;
+  const response = await fetchText(url);
+  if (response.status === 200) return JSON.parse(response.text) as Revision[];
+  if (response.status === 404) {
+    const record = await fetchText(`${SITE_URL}${AGREEMENT_FILE}`);
+    if (record.status === 404) return [];
+    throw new Error(`${url} is missing although ${AGREEMENT_FILE} is published. Cannot check the published revisions.`);
+  }
+  throw new Error(`Could not read the published history at ${url} (HTTP ${response.status}).`);
+}
+
+export const fetchFromNetwork: FetchText = async (url) => {
+  const response = await fetch(url, { cache: "no-store" });
+  return { status: response.status, text: await response.text() };
+};
 
 export function withEffectiveDate(text: string, isoDate: string): string {
   return text.replace(/<p class="updated">Effective [^<]*<\/p>/, effectiveLine(isoDate));

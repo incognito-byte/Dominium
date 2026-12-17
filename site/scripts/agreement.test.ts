@@ -1,21 +1,23 @@
-import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-  REVISIONS_FILE,
   agreementRecord,
+  checkAgainstPublished,
   checkRevisions,
+  fetchPublishedHistory,
+  publishedHistory,
   effectiveLine,
   fingerprint,
   nextRevision,
   withEffectiveDate,
   type Revision,
 } from "./agreement.ts";
+import { readRevisions, siteFiles } from "./site-files.ts";
 
 const page = (body: string, date = "2026-12-17") => `<main>${effectiveLine(date)}${body}</main>`;
 
 function siteWith(files: Record<string, string>) {
-  return (fileName: string) => files[fileName] ?? null;
+  return { read: (fileName: string) => files[fileName] ?? null, list: () => Object.keys(files) };
 }
 
 function revisionFor(revision: number, terms: string, privacy: string, effectiveDate = "2026-12-17"): Revision {
@@ -70,11 +72,29 @@ describe("checkRevisions", () => {
     expect(checkRevisions([revisionFor(1, terms, privacy), second], site)).toEqual([
       "Revision 2 cannot take effect before revision 1.",
     ]);
-    expect(checkRevisions([{ ...second, revision: 3 }], site)).toEqual([expect.stringContaining("must be revision 1")]);
+    expect(checkRevisions([{ ...second, revision: 3 }], site)).toEqual(
+      expect.arrayContaining([expect.stringContaining("must be revision 1")]),
+    );
   });
 
   it("needs at least one revision", () => {
-    expect(checkRevisions([], siteWith(published))).toEqual(["There must be at least one agreement revision."]);
+    expect(checkRevisions([], siteWith({}))).toEqual(["There must be at least one agreement revision."]);
+  });
+
+  it("fails when the history is shorter than the revisions already copied", () => {
+    const site = siteWith({ ...published, "terms-2.html": page("terms two"), "privacy-2.html": privacy });
+    expect(checkRevisions([revisionFor(1, terms, privacy)], site)).toEqual([
+      expect.stringContaining("terms-2.html has no entry"),
+      expect.stringContaining("privacy-2.html has no entry"),
+    ]);
+  });
+
+  it("fails when the history is empty but revision copies exist", () => {
+    expect(checkRevisions([], siteWith(published))).toEqual([
+      "There must be at least one agreement revision.",
+      expect.stringContaining("terms-1.html has no entry"),
+      expect.stringContaining("privacy-1.html has no entry"),
+    ]);
   });
 });
 
@@ -91,6 +111,68 @@ describe("agreementRecord", () => {
         privacy: "https://incognito-byte.github.io/Dominium/privacy-2.html",
       },
     });
+  });
+});
+
+describe("publishedHistory", () => {
+  it("lists every revision with its permanent links", () => {
+    const first = revisionFor(1, "a", "b");
+    expect(publishedHistory([first])).toEqual([
+      {
+        ...first,
+        documents: {
+          terms: "https://incognito-byte.github.io/Dominium/terms-1.html",
+          privacy: "https://incognito-byte.github.io/Dominium/privacy-1.html",
+        },
+      },
+    ]);
+  });
+});
+
+describe("checkAgainstPublished", () => {
+  const first = revisionFor(1, "a", "b");
+  const second = revisionFor(2, "c", "b");
+
+  it("accepts a local history that extends the published one", () => {
+    expect(checkAgainstPublished([first, second], [first])).toEqual([]);
+  });
+
+  it("fails when a published revision was removed", () => {
+    expect(checkAgainstPublished([first], [first, second])).toEqual([
+      expect.stringContaining("Revision 2 is published but missing"),
+    ]);
+  });
+
+  it("fails when a published revision was given different text", () => {
+    const reused = revisionFor(2, "different", "b");
+    expect(checkAgainstPublished([first, reused], [first, second])).toEqual([
+      expect.stringContaining("Revision 2 in legal-revisions.json differs"),
+    ]);
+  });
+});
+
+describe("fetchPublishedHistory", () => {
+  const responses = (map: Record<string, { status: number; text: string }>) => async (url: string) =>
+    map[url.split("/").pop()!] ?? { status: 404, text: "" };
+
+  it("reads the published history", async () => {
+    const history = [revisionFor(1, "a", "b")];
+    const fetchText = responses({ "agreement-history.json": { status: 200, text: JSON.stringify(history) } });
+    await expect(fetchPublishedHistory(fetchText)).resolves.toEqual(history);
+  });
+
+  it("treats a site with no agreement yet as having no history", async () => {
+    await expect(fetchPublishedHistory(responses({}))).resolves.toEqual([]);
+  });
+
+  it("refuses to continue when the record is published but the history is not", async () => {
+    const fetchText = responses({ "agreement.json": { status: 200, text: "{}" } });
+    await expect(fetchPublishedHistory(fetchText)).rejects.toThrow("Cannot check the published revisions");
+  });
+
+  it("refuses to continue when the history cannot be read", async () => {
+    const fetchText = responses({ "agreement-history.json": { status: 503, text: "" } });
+    await expect(fetchPublishedHistory(fetchText)).rejects.toThrow("HTTP 503");
   });
 });
 
@@ -115,11 +197,10 @@ describe("withEffectiveDate", () => {
 describe("the published site", () => {
   it("keeps its legal documents in step with the agreement revisions", () => {
     const siteRoot = join(import.meta.dirname, "..");
-    const revisions: Revision[] = JSON.parse(readFileSync(join(siteRoot, REVISIONS_FILE), "utf8"));
-    const errors = checkRevisions(revisions, (file) => {
-      const path = join(siteRoot, file);
-      return existsSync(path) ? readFileSync(path, "utf8") : null;
-    });
-    expect(errors).toEqual([]);
+    expect(checkRevisions(readRevisions(siteRoot), siteFiles(siteRoot))).toEqual([]);
+  });
+
+  it("refuses to start a new history when the history file is missing", () => {
+    expect(() => readRevisions(join(import.meta.dirname, "missing-site"))).toThrow("restore it from git");
   });
 });

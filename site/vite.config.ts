@@ -1,25 +1,21 @@
-import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
 import {
   AGREEMENT_FILE,
   DOCUMENTS,
+  HISTORY_FILE,
   REVISIONS_FILE,
   agreementRecord,
   archivedPage,
   checkRevisions,
-  type Revision,
+  publishedHistory,
 } from "./scripts/agreement.ts";
+import { readRevisions, siteFiles } from "./scripts/site-files.ts";
 
-const page = (name: string) => resolve(import.meta.dirname, name);
-
-function readPage(fileName: string): string | null {
-  const path = page(fileName);
-  return existsSync(path) ? readFileSync(path, "utf8") : null;
-}
-
-const revisions: Revision[] = JSON.parse(readFileSync(page(REVISIONS_FILE), "utf8"));
+const siteRoot = import.meta.dirname;
+const page = (name: string) => resolve(siteRoot, name);
+const revisions = readRevisions(siteRoot);
 
 const archivedInputs = Object.fromEntries(
   revisions.flatMap(({ revision }) =>
@@ -27,20 +23,19 @@ const archivedInputs = Object.fromEntries(
   ),
 );
 
+const json = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`;
+
 function agreementRecordPlugin(): Plugin {
   return {
     name: "dominium-agreement-record",
     apply: "build",
     buildStart() {
-      const errors = checkRevisions(revisions, readPage);
+      const errors = checkRevisions(revisions, siteFiles(siteRoot));
       if (errors.length > 0) this.error(`The legal documents and ${REVISIONS_FILE} do not match:\n${errors.join("\n")}`);
     },
     generateBundle() {
-      this.emitFile({
-        type: "asset",
-        fileName: AGREEMENT_FILE,
-        source: `${JSON.stringify(agreementRecord(revisions), null, 2)}\n`,
-      });
+      this.emitFile({ type: "asset", fileName: AGREEMENT_FILE, source: json(agreementRecord(revisions)) });
+      this.emitFile({ type: "asset", fileName: HISTORY_FILE, source: json(publishedHistory(revisions)) });
     },
   };
 }
