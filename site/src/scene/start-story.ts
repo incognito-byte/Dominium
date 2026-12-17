@@ -1,6 +1,7 @@
 import { createFrameBudget } from "./frame-budget";
 import { createStoryScene, type StoryScene } from "./story-scene";
 import { createCallouts } from "../story/callouts";
+import { createPageEdgeColour } from "../story/page-edge-colour";
 import { createStoryText } from "../story/story-text";
 import { clamp } from "../story/timeline";
 
@@ -43,6 +44,7 @@ export async function startStory() {
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   wireJumpLinks(reducedMotion);
   const text = createStoryText(document.getElementById("steps")!);
+  const edgeColour = createPageEdgeColour(document.querySelector<HTMLMetaElement>('meta[name="theme-color"]'));
 
   await loadCanvasFonts();
   const scene = tryCreateScene(document.getElementById("gl") as HTMLCanvasElement, reducedMotion);
@@ -72,6 +74,7 @@ export async function startStory() {
     const time = reducedMotion ? 0 : (now - startedAt) / 1000;
     scene?.render(smoothed, time, pointer);
     text.update(smoothed);
+    edgeColour.update();
     callouts?.update(smoothed);
     requestAnimationFrame(frame);
   };
