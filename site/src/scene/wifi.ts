@@ -34,7 +34,7 @@ function createCursor() {
 export function createWifi(scene: THREE.Scene) {
   const group = new THREE.Group();
   group.position.set(3.4, CARD_HOME_Y, -4.1);
-  group.rotation.set(-0.95, -0.25, 0);
+  group.rotation.set(0.95, -0.25, 0);
   scene.add(group);
 
   const card = createSlab<{ on: boolean }>(2.5, 1.15, 0.08, 0.22, (c, width, _depth, state) => {
