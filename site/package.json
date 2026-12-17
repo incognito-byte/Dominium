@@ -9,7 +9,9 @@
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "notices": "node scripts/build-notices.ts"
+    "notices": "node scripts/build-notices.ts",
+    "agreement:revise": "node scripts/revise-agreement.ts",
+    "publish:site": "node scripts/publish-site.ts"
   },
   "dependencies": {
     "@fontsource/inter-tight": "^5.3.1",

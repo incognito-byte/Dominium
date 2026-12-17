@@ -74,6 +74,15 @@ a:focus-visible {
   font-size: 15px;
 }
 
+.revision-note {
+  margin: -28px 0 40px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: #fffdf9;
+  color: var(--ink);
+  font-size: 15px;
+}
+
 .doc h2 {
   margin: 48px 0 12px;
   font-size: 22px;
