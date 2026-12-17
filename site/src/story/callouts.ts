@@ -8,7 +8,7 @@ const EDGE = 8;
 const MODEL_LABEL = new THREE.Vector3(1.8, 2.3, 0);
 const CHAT_LABEL = new THREE.Vector3(3.3, PLATE_HEIGHT + 0.3, 0.6);
 const WIFI_OFFSET = new THREE.Vector3(0.9, 0.3, 0);
-const PORTRAIT_WIFI_OFFSET = new THREE.Vector3(-1.45, -1.2, 0.3);
+const PORTRAIT_WIFI_OFFSET = new THREE.Vector3(-1.9, -1.2, 0.3);
 const PORTRAIT_STREAM_LABEL = new THREE.Vector3(1.5, PLATE_HEIGHT + 0.3, 1.5);
 const PORTRAIT = 1.1;
 
