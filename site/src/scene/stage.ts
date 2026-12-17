@@ -8,8 +8,8 @@ export interface Stage {
 }
 
 function addLights(scene: THREE.Scene) {
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xc9d6d2, 0.55 * Math.PI));
-  const sun = new THREE.DirectionalLight(0xf6fbfa, 0.9 * Math.PI);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xd6d7d4, 0.55 * Math.PI));
+  const sun = new THREE.DirectionalLight(0xfffaf5, 0.9 * Math.PI);
   sun.position.set(-6, 14, 8);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
@@ -17,7 +17,7 @@ function addLights(scene: THREE.Scene) {
   sun.shadow.radius = 6;
   sun.shadow.bias = -0.0005;
   scene.add(sun);
-  const rim = new THREE.DirectionalLight(0xcfe8e2, 0.35 * Math.PI);
+  const rim = new THREE.DirectionalLight(0xe8ece9, 0.35 * Math.PI);
   rim.position.set(8, 5, -8);
   scene.add(rim);
 }
@@ -101,7 +101,7 @@ export function createFrameLines(scene: THREE.Scene, width: number, depth: numbe
   geometry.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
   const lines = new THREE.LineSegments(
     geometry,
-    new THREE.LineBasicMaterial({ color: 0x2b3a37, transparent: true, opacity: 0 }),
+    new THREE.LineBasicMaterial({ color: 0x2f3331, transparent: true, opacity: 0 }),
   );
   scene.add(lines);
   return lines;

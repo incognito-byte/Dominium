@@ -1,8 +1,8 @@
 :root {
-  --bg: #f1f6f5;
-  --ink: #132220;
-  --muted: #485d59;
-  --line: #d4e0dd;
+  --bg: #f6f6f4;
+  --ink: #161a19;
+  --muted: #555b59;
+  --line: #dcdedb;
   --accent: #115e54;
   --accent-ink: #0e4b43;
   --gutter: clamp(20px, 5vw, 64px);
@@ -134,7 +134,7 @@ th {
 }
 
 .placeholder {
-  background: #dceee9;
+  background: #e3efeb;
   padding: 0 4px;
   border-radius: 4px;
 }

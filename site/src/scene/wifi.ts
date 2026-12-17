@@ -43,7 +43,7 @@ export function createWifi(scene: THREE.Scene) {
     drawText(c, state.on ? "Home network" : "Off", 0.26, 0.84, 0.15, 400, COLORS.muted);
     const x = width - 0.98;
     const y = 0.36;
-    c.fillStyle = state.on ? COLORS.good : "#c4d4d0";
+    c.fillStyle = state.on ? COLORS.good : "#cfd2d0";
     roundRect(c, x, y, 0.72, 0.42, 0.21);
     c.fill();
     fillDot(c, state.on ? x + 0.51 : x + 0.21, y + 0.21, 0.16, "#fff");
@@ -56,7 +56,7 @@ export function createWifi(scene: THREE.Scene) {
   const arcs = [0.3, 0.55, 0.8].map((radius) => {
     const arc = new THREE.Mesh(
       new THREE.TorusGeometry(radius, 0.055, 10, 40, Math.PI / 2),
-      new THREE.MeshStandardMaterial({ color: 0x132220, roughness: 0.5, transparent: true }),
+      new THREE.MeshStandardMaterial({ color: 0x161a19, roughness: 0.5, transparent: true }),
     );
     arc.rotation.z = Math.PI / 4;
     arc.castShadow = true;
@@ -65,7 +65,7 @@ export function createWifi(scene: THREE.Scene) {
   });
   const dot = new THREE.Mesh(
     new THREE.SphereGeometry(0.09, 16, 12),
-    new THREE.MeshStandardMaterial({ color: 0x132220, transparent: true }),
+    new THREE.MeshStandardMaterial({ color: 0x161a19, transparent: true }),
   );
   dot.castShadow = true;
   sign.add(dot);
@@ -110,7 +110,7 @@ export function createWifi(scene: THREE.Scene) {
       const fade = easeOut(progress(off, i * 0.12, i * 0.12 + 0.6));
       arc.position.y = -fade * 0.06 * (i + 1);
       arc.material.opacity = opacity * (1 - fade * 0.55);
-      arc.material.color.setHex(fade > 0.4 ? 0x7d918d : 0x132220);
+      arc.material.color.setHex(fade > 0.4 ? 0x8a8f8d : 0x161a19);
     });
     dot.material.opacity = opacity;
     const slashIn = easeOut(progress(off, 0.25, 1));

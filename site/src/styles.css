@@ -1,10 +1,10 @@
 :root {
-  --bg: #e4ecea;
-  --ink: #132220;
-  --muted: #485d59;
+  --bg: #ecedeb;
+  --ink: #161a19;
+  --muted: #555b59;
   --accent: #115e54;
   --accent-ink: #0e4b43;
-  --paper: #f1f6f5;
+  --paper: #f6f6f4;
   --gutter: clamp(16px, 4vw, 64px);
 }
 
@@ -19,7 +19,7 @@ body {
 }
 
 body {
-  background: radial-gradient(120% 100% at 70% 0%, #f4f8f7 0, var(--bg) 50%, #cfdcd8 100%);
+  background: radial-gradient(120% 100% at 70% 0%, #f7f7f5 0, var(--bg) 50%, #dcdedb 100%);
   color: var(--ink);
   font: 17px/1.5 "Inter Tight", system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -265,7 +265,7 @@ nav a:hover {
   width: 34px;
   height: 3px;
   border-radius: 2px;
-  background: #13222022;
+  background: #161a1922;
   overflow: hidden;
   position: relative;
 }

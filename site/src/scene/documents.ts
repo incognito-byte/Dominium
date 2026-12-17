@@ -15,7 +15,7 @@ function createPageTexture() {
   c.fillStyle = COLORS.ink;
   c.font = `700 44px ${FONT}`;
   c.fillText("Lease agreement", 50, 100);
-  c.fillStyle = "#c4d4d0";
+  c.fillStyle = "#d6d9d6";
   for (let i = 0; i < 15; i++) c.fillRect(50, 150 + i * 36, i % 4 === 3 ? 320 : 500, 13);
   c.fillStyle = COLORS.accent;
   roundRect(c, 50, 700, 96, 48, 8);
@@ -32,7 +32,7 @@ function createPageTexture() {
 export function createDocuments(scene: THREE.Scene) {
   const page = createPageTexture();
   const pages = [0, 1, 2].map(() => {
-    const paper = new THREE.MeshStandardMaterial({ color: 0xedf3f2 });
+    const paper = new THREE.MeshStandardMaterial({ color: 0xf0f1f0 });
     const face = new THREE.MeshStandardMaterial({ map: page, roughness: 0.8 });
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.02, 1.95), [paper, paper, face, paper, paper, paper]);
     mesh.castShadow = true;

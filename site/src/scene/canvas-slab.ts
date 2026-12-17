@@ -2,11 +2,11 @@ import * as THREE from "three";
 
 export const FONT = '"Inter Tight", system-ui, sans-serif';
 export const COLORS = {
-  ink: "#132220",
-  muted: "#596d69",
+  ink: "#161a19",
+  muted: "#6b716f",
   accent: "#115e54",
   accentInk: "#0e4b43",
-  soft: "#dceee9",
+  soft: "#e3efeb",
   good: "#147a52",
   card: "#ffffff",
 } as const;
