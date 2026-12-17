@@ -40,7 +40,7 @@ export async function startStory() {
 
   await loadCanvasFonts();
   const scene = tryCreateScene(document.getElementById("gl") as HTMLCanvasElement, reducedMotion);
-  const callouts = scene ? createCallouts(scene.camera, scene.wifiSign) : undefined;
+  const callouts = scene ? createCallouts(scene.camera, scene.wifiCard) : undefined;
   if (scene) addEventListener("resize", scene.resize);
 
   const pointer = { x: 0, y: 0 };

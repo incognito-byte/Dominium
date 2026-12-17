@@ -10,7 +10,7 @@ import { fadeWindow } from "../story/timeline";
 
 export interface StoryScene {
   camera: THREE.Camera;
-  wifiSign: THREE.Object3D;
+  wifiCard: THREE.Object3D;
   resize(): void;
   render(p: number, time: number, pointer: { x: number; y: number }): void;
 }
@@ -58,5 +58,5 @@ export function createStoryScene(canvas: HTMLCanvasElement, reducedMotion: boole
     renderer.render(scene, camera);
   }
 
-  return { camera, wifiSign: wifi.sign, resize, render };
+  return { camera, wifiCard: wifi.card, resize, render };
 }
