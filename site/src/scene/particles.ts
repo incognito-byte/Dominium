@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { LIFT_HEIGHT, TIMELINE as T, clamp, easeOut, lerp, liftY, progress, smooth } from "../story/timeline";
+import { LIFT_HEIGHT, TIMELINE as T, clamp, easeOut, lerp, liftY, progress, smooth, wipeEdge, wipeReachesAt } from "../story/timeline";
+import { PLATE_DEPTH, PLATE_WIDTH } from "./app-window";
 
 export interface SurfaceLayer {
   canvas: HTMLCanvasElement;
@@ -14,7 +15,7 @@ interface Particle {
   base: THREE.Color;
   ui: THREE.Color;
   top: number;
-  sweep: number;
+  reveal: number;
   cloud: THREE.Vector3;
   block: THREE.Vector3;
   plate: THREE.Vector3;
@@ -29,7 +30,9 @@ const ROWS = 30;
 const COUNT = COLUMNS * ROWS;
 const BLOCK_WIDTH = 15;
 const BLOCK_LAYER = 150;
-const TILE_PITCH = 0.162;
+const TILE_X = PLATE_WIDTH / COLUMNS;
+const TILE_Z = PLATE_DEPTH / ROWS;
+const CUBE = 0.075;
 const CLOUD_BLOBS: readonly [number, number, number, number][] = [
   [-1.7, 0, 0, 1.5],
   [0, 0.55, 0, 1.95],
@@ -71,7 +74,7 @@ function createParticle(i: number, random: () => number, initialTop: number): Pa
   const layerIndex = Math.floor(i / BLOCK_LAYER);
   const inLayer = i % BLOCK_LAYER;
   const block = new THREE.Vector3(((inLayer % BLOCK_WIDTH) - 7) * 0.2, 0.12 + layerIndex * 0.2, (Math.floor(inLayer / BLOCK_WIDTH) - 4.5) * 0.2);
-  const plate = new THREE.Vector3(((i % COLUMNS) - (COLUMNS - 1) / 2) * TILE_PITCH, 0.1, (Math.floor(i / COLUMNS) - (ROWS - 1) / 2) * TILE_PITCH);
+  const plate = new THREE.Vector3(((i % COLUMNS) - (COLUMNS - 1) / 2) * TILE_X, 0.1, (Math.floor(i / COLUMNS) - (ROWS - 1) / 2) * TILE_Z);
   const layer = layerIndex / 9;
   const base = gradientColor(layer, new THREE.Color());
 
@@ -79,7 +82,7 @@ function createParticle(i: number, random: () => number, initialTop: number): Pa
     base,
     ui: base.clone(),
     top: initialTop,
-    sweep: 0,
+    reveal: wipeReachesAt(plate.x - TILE_X / 2),
     cloud,
     block,
     plate,
@@ -141,7 +144,6 @@ export function createParticles(scene: THREE.Scene, initialTop: number) {
       const v = (q.plate.z - hit.z + hit.depth / 2) / hit.depth;
       averageColor(hit.image, u, v, q.ui);
       q.top = hit.top;
-      q.sweep = clamp(((q.plate.x + 4.2) / 8.4) * 0.75 + q.seed * 0.25, 0, 1);
     }
   }
 
@@ -152,16 +154,25 @@ export function createParticles(scene: THREE.Scene, initialTop: number) {
     return drift;
   }
 
-  function placeLeavingApp(q: Particle, time: number, dissolve: number, rise: number, appY: number) {
-    const appear = clamp((dissolve - q.sweep * 0.75) / 0.25, 0, 1);
-    const toCloud = smooth((rise - q.seed * 0.4) / 0.6);
-    dummy.position.set(q.plate.x, q.top + appY - 0.02, q.plate.z);
-    dummy.position.y += easeOut(progress(dissolve, q.sweep * 0.75, 1)) * q.seed * 0.35 * (1 - toCloud);
+  function cloudShare(q: Particle, p: number) {
+    const start = q.reveal + 0.004 + q.seed * 0.008;
+    return smooth(progress(p, start, start + 0.018));
+  }
+
+  function placeLeavingApp(q: Particle, time: number, p: number, appY: number) {
+    const revealed = wipeEdge(p) >= q.plate.x - TILE_X / 2;
+    const loosen = easeOut(progress(p, q.reveal, q.reveal + 0.01));
+    const toCloud = cloudShare(q, p);
+    dummy.position.set(q.plate.x, appY + lerp(q.top / 2, q.top + 0.15 + q.seed * 0.3, loosen), q.plate.z);
     dummy.position.lerp(cloudPosition(q, time), toCloud);
-    dummy.rotation.set(q.spin.x * toCloud + time * 0.2 * toCloud, q.spin.y * toCloud, q.spin.z * toCloud);
+    dummy.rotation.set(
+      q.spin.x * toCloud + time * 0.2 * toCloud + loosen * (q.seed - 0.5) * 0.4,
+      q.spin.y * toCloud,
+      q.spin.z * toCloud,
+    );
     dummy.scale
-      .set(lerp(0.16, 0.075, toCloud), lerp(0.05, 0.075, toCloud), lerp(0.16, 0.075, toCloud))
-      .multiplyScalar(appear > 0 ? 1 : 0);
+      .set(lerp(TILE_X, CUBE, loosen), lerp(q.top, CUBE, loosen), lerp(TILE_Z, CUBE, loosen))
+      .multiplyScalar(revealed ? 1 : 0);
   }
 
   function placeFallingAndSpreading(q: Particle, time: number, fall: number, spread: number, gone: number) {
@@ -172,7 +183,7 @@ export function createParticles(scene: THREE.Scene, initialTop: number) {
       dummy.position.x += Math.sin(landed * Math.PI) * Math.sin(q.seed * 12) * 0.9;
       dummy.position.z += Math.sin(landed * Math.PI) * Math.cos(q.seed * 12) * 0.6;
       dummy.rotation.set(q.spin.x * (1 - landed) + time * 0.2 * (1 - landed), q.spin.y * (1 - landed), q.spin.z * (1 - landed));
-      dummy.scale.setScalar(lerp(0.075, 0.17, landed));
+      dummy.scale.setScalar(lerp(CUBE, 0.17, landed));
     } else {
       dummy.position.lerpVectors(q.block, q.plate, spreading);
       dummy.position.y += Math.sin(spreading * Math.PI) * (0.55 + q.seed * 0.4);
@@ -186,21 +197,19 @@ export function createParticles(scene: THREE.Scene, initialTop: number) {
     const fall = progress(p, ...T.fall);
     const spread = progress(p, ...T.spread);
     const gone = progress(p, 0.355, 0.385);
-    const rise = progress(p, ...T.rise);
-    const dissolve = progress(p, ...T.dissolve);
     const appY = liftY(p);
-    mesh.visible = dissolve > 0 && gone < 1;
+    mesh.visible = p > T.dissolve[0] && gone < 1;
     if (!mesh.visible) return;
 
     const tinted = p < T.fall[0] + 0.01;
     particles.forEach((q, i) => {
       if (tinted) {
-        mixed.copy(q.ui).lerp(q.base, smooth((rise - q.seed * 0.4) / 0.6));
+        mixed.copy(q.ui).lerp(q.base, cloudShare(q, p));
         mesh.setColorAt(i, mixed);
       } else if (coloursDirty) {
         mesh.setColorAt(i, q.base);
       }
-      if (p < T.fall[0]) placeLeavingApp(q, time, dissolve, rise, appY);
+      if (p < T.fall[0]) placeLeavingApp(q, time, p, appY);
       else placeFallingAndSpreading(q, time, fall, spread, gone);
       dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix);

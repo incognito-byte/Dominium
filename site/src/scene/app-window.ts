@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { COLORS, FONT, createSlab, drawText, fillCard, fillDot, roundRect, setOpacity, type Paint, type Slab } from "./canvas-slab";
 import { FIRST_ANSWER, FIRST_QUESTION, HERO_ANSWER_SHOWN, SECOND_ANSWER, SECOND_QUESTION } from "../story/sample-chat";
-import { TIMELINE as T, easeInOut, easeOut, lerp, liftY, progress } from "../story/timeline";
+import { TIMELINE as T, easeInOut, easeOut, lerp, liftY, progress, wipeEdge } from "../story/timeline";
 import type { SurfaceLayer } from "./particles";
 
 export const PLATE_WIDTH = 8.4;
@@ -113,6 +113,7 @@ const paintBubble: Paint<{ files: boolean }> = (c, width, depth, state) => {
 };
 
 const VISIBLE_REPLY_LINES = 10;
+const NO_WIPE = 1e6;
 
 const paintReply: Paint<ReplyState> = (c, width, depth, state) => {
   fillCard(c, width, depth);
@@ -172,7 +173,13 @@ const paintComposer: Paint<ComposerState> = (c, width, depth, state) => {
 export function createAppWindow(scene: THREE.Scene) {
   const group = new THREE.Group();
   scene.add(group);
+  const wipe = new THREE.Plane(new THREE.Vector3(1, 0, 0), NO_WIPE);
+  const clipByWipe = (material: THREE.Material) => {
+    material.clippingPlanes = [wipe];
+    material.clipShadows = true;
+  };
   const plate = createSlab(PLATE_WIDTH, PLATE_DEPTH, PLATE_HEIGHT, 0.32, paintPlate, 200);
+  clipByWipe(plate.mesh.material);
   group.add(plate.mesh);
 
   const panels: Panel<never>[] = [];
@@ -180,6 +187,7 @@ export function createAppWindow(scene: THREE.Scene) {
     const slab = createSlab(width, depth, 0.06, 0.1, paint, pixelsPerUnit);
     const result: Panel<S> = Object.assign(slab, { x, z, lift });
     result.mesh.position.set(x, PLATE_HEIGHT + lift, z);
+    clipByWipe(result.mesh.material);
     group.add(result.mesh);
     panels.push(result as unknown as Panel<never>);
     return result;
@@ -205,13 +213,14 @@ export function createAppWindow(scene: THREE.Scene) {
   }
 
   function update(p: number) {
-    const heroOpacity = 1 - progress(p, T.dissolve[0] + 0.012, T.dissolve[1] + 0.006);
     const early = p < 0.2;
-    const plateOpacity = early ? heroOpacity : progress(p, ...T.plateIn);
+    const edge = wipeEdge(p);
+    const plateOpacity = early ? 1 : progress(p, ...T.plateIn);
     const collapse = easeInOut(progress(p, ...T.collapse));
     const explode = easeInOut(progress(p, ...T.explode));
 
-    group.visible = plateOpacity > 0 && collapse < 1;
+    wipe.constant = early ? -edge : NO_WIPE;
+    group.visible = (early ? edge < PLATE_WIDTH / 2 : plateOpacity > 0) && collapse < 1;
     setOpacity(plate.mesh.material, plateOpacity);
     group.scale.setScalar(lerp(1, 0.22, collapse));
     group.position.y = early ? liftY(p) : lerp(0, 2.2, collapse);
@@ -238,7 +247,7 @@ export function createAppWindow(scene: THREE.Scene) {
     composer.draw({ attachment, draft: attachment ? SECOND_QUESTION.slice(0, Math.round(typed * SECOND_QUESTION.length)) : "" });
 
     panels.forEach((slab, k) => {
-      const shown = early ? heroOpacity : easeOut(progress(p, T.build[0] + k * 0.011, T.build[0] + k * 0.011 + 0.035));
+      const shown = early ? 1 : easeOut(progress(p, T.build[0] + k * 0.011, T.build[0] + k * 0.011 + 0.035));
       const drop = early ? 0 : (1 - shown) * (3.2 + k * 0.5);
       slab.mesh.position.set(slab.x, PLATE_HEIGHT + slab.lift + drop + explode * (k + 1) * 0.55, slab.z);
       slab.mesh.rotation.x = early ? 0 : (1 - shown) * -0.25;
