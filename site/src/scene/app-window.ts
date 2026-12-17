@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { COLORS, FONT, createSlab, drawText, fillCard, fillDot, roundRect, setOpacity, type Paint, type Slab } from "./canvas-slab";
+import { COLORS, FONT, createSlab, drawMark, drawText, fillCard, fillDot, roundRect, setOpacity, type Paint, type Slab } from "./canvas-slab";
 import { FIRST_ANSWER, FIRST_QUESTION, HERO_ANSWER_SHOWN, SECOND_ANSWER, SECOND_QUESTION } from "../story/sample-chat";
 import { TIMELINE as T, easeInOut, easeOut, lerp, liftY, progress } from "../story/timeline";
 import type { SurfaceLayer } from "./particles";
@@ -74,8 +74,8 @@ const paintPlate: Paint<object> = (c, width, depth) => {
 
 const paintSidebar: Paint<ChatState> = (c, width, depth, state) => {
   fillCard(c, width, depth, "#ede7dc");
-  fillDot(c, 0.24, 0.32, 0.07, COLORS.accent);
-  drawText(c, "Dominium", 0.38, 0.38, 0.19, 700);
+  drawMark(c, 0.25, 0.32, 0.17, COLORS.ink);
+  drawText(c, "Dominium", 0.4, 0.38, 0.19, 700);
   ["New chat", "Models", "Agents", "Sessions"].forEach((name, i) => drawText(c, name, 0.24, 0.82 + i * 0.3, 0.15, 500));
   drawText(c, "Chats", 0.24, 2.12, 0.12, 600, COLORS.muted);
   const chats = state.files ? ["Lease review", "Lisbon trip", "Weekly notes"] : ["Lisbon trip", "Weekly notes", "Cover letter"];

@@ -53,6 +53,18 @@ export function drawText(
   c.textAlign = "left";
 }
 
+const MARK_PATHS = ["M20 96V38Q20 22 36 22H64V46H44V96Z", "M60 108V68H84V20H108V92Q108 108 92 108Z"];
+
+export function drawMark(c: CanvasRenderingContext2D, x: number, y: number, size: number, color: string) {
+  c.save();
+  c.translate(x - size / 2, y - size / 2);
+  c.scale(size / 88, size / 88);
+  c.translate(-20, -20);
+  c.fillStyle = color;
+  for (const path of MARK_PATHS) c.fill(new Path2D(path));
+  c.restore();
+}
+
 export function fillDot(c: CanvasRenderingContext2D, x: number, y: number, radius: number, color: string) {
   c.fillStyle = color;
   c.beginPath();
