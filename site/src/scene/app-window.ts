@@ -209,9 +209,10 @@ export function createAppWindow(scene: THREE.Scene) {
     const plateOpacity = early ? 1 : progress(p, ...T.plateIn);
     const collapse = easeInOut(progress(p, ...T.collapse));
     const explode = easeInOut(progress(p, ...T.explode));
+    const handedOff = 1 - progress(p, ...T.handoff);
 
     group.visible = (early ? p < T.dissolve[0] : plateOpacity > 0) && collapse < 1;
-    setOpacity(plate.mesh.material, plateOpacity);
+    setOpacity(plate.mesh.material, plateOpacity * handedOff);
     group.scale.setScalar(lerp(1, 0.22, collapse));
     group.position.y = early ? liftY(p) : lerp(0, 2.2, collapse);
     group.rotation.y = collapse * 0.6;
@@ -241,7 +242,7 @@ export function createAppWindow(scene: THREE.Scene) {
       const drop = early ? 0 : (1 - shown) * (3.2 + k * 0.5);
       slab.mesh.position.set(slab.x, PLATE_HEIGHT + slab.lift + drop + explode * (k + 1) * 0.55, slab.z);
       slab.mesh.rotation.x = early ? 0 : (1 - shown) * -0.25;
-      setOpacity(slab.mesh.material, shown);
+      setOpacity(slab.mesh.material, shown * handedOff);
       slab.mesh.visible = shown > 0;
     });
     return { online };

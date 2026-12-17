@@ -34,7 +34,8 @@ export const TIMELINE = {
   stream2: [0.76, 0.835],
   explode: [0.845, 0.895],
   collapse: [0.895, 0.95],
-  iconUp: [0.92, 0.985],
+  handoff: [0.935, 0.95],
+  iconUp: [0.935, 0.985],
 } as const;
 
 export const breaksLooseAt = (seed: number) => lerp(TIMELINE.dissolve[0], TIMELINE.dissolve[1], seed * 0.6);
