@@ -92,7 +92,11 @@ function checkNoUnrecordedCopies(revisions: readonly Revision[], files: readonly
     );
 }
 
-export function checkRevisions(revisions: readonly Revision[], site: SiteFiles): string[] {
+export function todayUtc(now = new Date()): string {
+  return now.toISOString().slice(0, 10);
+}
+
+export function checkRevisions(revisions: readonly Revision[], site: SiteFiles, today: string): string[] {
   const readPage = (fileName: string) => site.read(fileName);
   const unrecorded = checkNoUnrecordedCopies(revisions, site.list());
   if (revisions.length === 0) return ["There must be at least one agreement revision.", ...unrecorded];
@@ -103,6 +107,11 @@ export function checkRevisions(revisions: readonly Revision[], site: SiteFiles):
     const previous = revisions[index - 1];
     if (previous && entry.effectiveDate < previous.effectiveDate) {
       errors.push(`Revision ${entry.revision} cannot take effect before revision ${previous.revision}.`);
+    }
+    if (entry.effectiveDate > today) {
+      errors.push(
+        `Revision ${entry.revision} takes effect on ${entry.effectiveDate}, after today (${today}). Publish a revision on the day it takes effect.`,
+      );
     }
     for (const name of DOCUMENTS) {
       const page = archivedPage(name, entry.revision);

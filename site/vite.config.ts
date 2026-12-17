@@ -10,6 +10,7 @@ import {
   archivedPage,
   checkRevisions,
   publishedHistory,
+  todayUtc,
 } from "./scripts/agreement.ts";
 import { readRevisions, siteFiles } from "./scripts/site-files.ts";
 
@@ -30,7 +31,7 @@ function agreementRecordPlugin(): Plugin {
     name: "dominium-agreement-record",
     apply: "build",
     buildStart() {
-      const errors = checkRevisions(revisions, siteFiles(siteRoot));
+      const errors = checkRevisions(revisions, siteFiles(siteRoot), todayUtc());
       if (errors.length > 0) this.error(`The legal documents and ${REVISIONS_FILE} do not match:\n${errors.join("\n")}`);
     },
     generateBundle() {

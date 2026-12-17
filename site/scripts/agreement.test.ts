@@ -7,6 +7,7 @@ import {
   checkRevisions,
   fetchPublishedHistory,
   publishedHistory,
+  todayUtc,
   effectiveLine,
   fingerprint,
   nextRevision,
@@ -14,6 +15,8 @@ import {
   type Revision,
 } from "./agreement.ts";
 import { readRevisions, siteFiles } from "./site-files.ts";
+
+const TODAY = "2026-12-20";
 
 const page = (body: string, date = "2026-12-17") => `<main>${effectiveLine(date)}${body}</main>`;
 
@@ -44,28 +47,28 @@ describe("checkRevisions", () => {
   };
 
   it("accepts documents that match the latest revision", () => {
-    expect(checkRevisions([revisionFor(1, terms, privacy)], siteWith(published))).toEqual([]);
+    expect(checkRevisions([revisionFor(1, terms, privacy)], siteWith(published), TODAY)).toEqual([]);
   });
 
   it("fails when a document changes without a new revision", () => {
-    const errors = checkRevisions([revisionFor(1, terms, privacy)], siteWith({ ...published, "terms.html": page("terms two") }));
+    const errors = checkRevisions([revisionFor(1, terms, privacy)], siteWith({ ...published, "terms.html": page("terms two") }), TODAY);
     expect(errors).toEqual([expect.stringContaining("terms.html changed since revision 1")]);
   });
 
   it("fails when a published revision's copy is edited", () => {
-    const errors = checkRevisions([revisionFor(1, terms, privacy)], siteWith({ ...published, "privacy-1.html": page("edited") }));
+    const errors = checkRevisions([revisionFor(1, terms, privacy)], siteWith({ ...published, "privacy-1.html": page("edited") }), TODAY);
     expect(errors).toEqual([expect.stringContaining("privacy-1.html no longer matches revision 1")]);
   });
 
   it("fails when a revision's permanent copy is missing", () => {
     const { "terms-1.html": _, ...withoutCopy } = published;
-    expect(checkRevisions([revisionFor(1, terms, privacy)], siteWith(withoutCopy))).toEqual([
+    expect(checkRevisions([revisionFor(1, terms, privacy)], siteWith(withoutCopy), TODAY)).toEqual([
       expect.stringContaining("terms-1.html is missing"),
     ]);
   });
 
   it("fails when the page's effective date differs from the revision", () => {
-    const errors = checkRevisions([revisionFor(1, terms, privacy, "2026-12-18")], siteWith(published));
+    const errors = checkRevisions([revisionFor(1, terms, privacy, "2026-12-18")], siteWith(published), TODAY);
     expect(errors.some((error) => error.includes("must say"))).toBe(true);
   });
 
@@ -80,28 +83,44 @@ describe("checkRevisions", () => {
       "privacy-2.html": archivedCopy("privacy", laterPrivacy, 2),
     });
     const second = revisionFor(2, later, laterPrivacy, "2026-12-10");
-    expect(checkRevisions([revisionFor(1, terms, privacy), second], site)).toEqual([
+    expect(checkRevisions([revisionFor(1, terms, privacy), second], site, TODAY)).toEqual([
       "Revision 2 cannot take effect before revision 1.",
     ]);
-    expect(checkRevisions([{ ...second, revision: 3 }], site)).toEqual(
+    expect(checkRevisions([{ ...second, revision: 3 }], site, TODAY)).toEqual(
       expect.arrayContaining([expect.stringContaining("must be revision 1")]),
     );
   });
 
+  it("rejects a revision that takes effect after today", () => {
+    const future = revisionFor(1, terms, privacy, "2026-12-21");
+    const site = siteWith({
+      ...published,
+      "terms.html": withEffectiveDate(terms, "2026-12-21"),
+      "privacy.html": withEffectiveDate(privacy, "2026-12-21"),
+    });
+    expect(checkRevisions([future], site, TODAY)).toEqual(
+      expect.arrayContaining([expect.stringContaining("takes effect on 2026-12-21, after today (2026-12-20)")]),
+    );
+  });
+
+  it("accepts a revision that takes effect today", () => {
+    expect(checkRevisions([revisionFor(1, terms, privacy)], siteWith(published), "2026-12-17")).toEqual([]);
+  });
+
   it("needs at least one revision", () => {
-    expect(checkRevisions([], siteWith({}))).toEqual(["There must be at least one agreement revision."]);
+    expect(checkRevisions([], siteWith({}), TODAY)).toEqual(["There must be at least one agreement revision."]);
   });
 
   it("fails when the history is shorter than the revisions already copied", () => {
     const site = siteWith({ ...published, "terms-2.html": page("terms two"), "privacy-2.html": privacy });
-    expect(checkRevisions([revisionFor(1, terms, privacy)], site)).toEqual([
+    expect(checkRevisions([revisionFor(1, terms, privacy)], site, TODAY)).toEqual([
       expect.stringContaining("terms-2.html has no entry"),
       expect.stringContaining("privacy-2.html has no entry"),
     ]);
   });
 
   it("fails when the history is empty but revision copies exist", () => {
-    expect(checkRevisions([], siteWith(published))).toEqual([
+    expect(checkRevisions([], siteWith(published), TODAY)).toEqual([
       "There must be at least one agreement revision.",
       expect.stringContaining("terms-1.html has no entry"),
       expect.stringContaining("privacy-1.html has no entry"),
@@ -206,6 +225,12 @@ describe("fetchPublishedHistory", () => {
   });
 });
 
+describe("todayUtc", () => {
+  it("gives the UTC calendar date", () => {
+    expect(todayUtc(new Date("2026-12-17T23:30:00-08:00"))).toBe("2026-12-18");
+  });
+});
+
 describe("nextRevision", () => {
   it("numbers the next revision and fingerprints the documents as given", () => {
     const revision = nextRevision([revisionFor(1, "a", "b")], { terms: "c", privacy: "b" }, "2027-01-15", "Clearer refunds.");
@@ -227,7 +252,7 @@ describe("withEffectiveDate", () => {
 describe("the published site", () => {
   it("keeps its legal documents in step with the agreement revisions", () => {
     const siteRoot = join(import.meta.dirname, "..");
-    expect(checkRevisions(readRevisions(siteRoot), siteFiles(siteRoot))).toEqual([]);
+    expect(checkRevisions(readRevisions(siteRoot), siteFiles(siteRoot), todayUtc())).toEqual([]);
   });
 
   it("refuses to start a new history when the history file is missing", () => {

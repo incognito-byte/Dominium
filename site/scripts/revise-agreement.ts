@@ -12,6 +12,7 @@ import {
   fetchPublishedHistory,
   fingerprint,
   nextRevision,
+  todayUtc,
   withEffectiveDate,
   type DocumentName,
   type Revision,
@@ -27,7 +28,7 @@ const siteRoot = join(import.meta.dirname, "..");
 const args = process.argv.slice(2);
 const firstRevision = args.includes("--first");
 const effectiveFlag = args.indexOf("--effective");
-const effectiveDate = effectiveFlag >= 0 ? args.splice(effectiveFlag, 2)[1] : new Date().toISOString().slice(0, 10);
+const effectiveDate = effectiveFlag >= 0 ? args.splice(effectiveFlag, 2)[1] : todayUtc();
 const summary = args.filter((arg) => arg !== "--first").join(" ").trim();
 
 if (!summary || !effectiveDate) {
@@ -69,7 +70,7 @@ const onDisk = siteFiles(siteRoot);
 const errors = checkRevisions(updated, {
   read: (file) => pendingFiles.get(file) ?? onDisk.read(file),
   list: () => [...new Set([...onDisk.list(), ...pendingFiles.keys()])],
-});
+}, todayUtc());
 if (errors.length > 0) fail(errors.join("\n"));
 
 for (const [file, text] of pendingFiles) writeFileSync(join(siteRoot, file), text);
