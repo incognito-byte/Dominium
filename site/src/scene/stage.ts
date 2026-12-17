@@ -6,7 +6,11 @@ export interface Stage {
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
   resize(): void;
+  lowerResolution(): boolean;
 }
+
+const LOWEST_PIXEL_RATIO = 1;
+const PIXEL_RATIO_STEP = 0.25;
 
 function addLights(scene: THREE.Scene) {
   scene.add(new THREE.HemisphereLight(0xffffff, 0xd7cdbf, 0.55 * Math.PI));
@@ -55,7 +59,8 @@ function addGround(scene: THREE.Scene) {
 export function createStage(canvas: HTMLCanvasElement): Stage {
   THREE.ColorManagement.enabled = false;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, QUALITY.pixelRatio));
+  let pixelRatio = Math.min(devicePixelRatio, QUALITY.pixelRatio);
+  renderer.setPixelRatio(pixelRatio);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -65,9 +70,13 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
   addLights(scene);
   addGround(scene);
 
+  let size = "";
   const resize = () => {
-    const width = innerWidth;
-    const height = innerHeight;
+    const width = canvas.clientWidth;
+    const height = canvas.clientHeight;
+    const next = `${width}x${height}@${pixelRatio}`;
+    if (next === size) return;
+    size = next;
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     camera.fov = camera.aspect < 1.1 ? 30 + (1.1 - camera.aspect) * 22 : 30;
@@ -76,7 +85,15 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
     camera.updateProjectionMatrix();
   };
   resize();
-  return { renderer, scene, camera, resize };
+
+  const lowerResolution = () => {
+    if (pixelRatio <= LOWEST_PIXEL_RATIO) return false;
+    pixelRatio = Math.max(LOWEST_PIXEL_RATIO, pixelRatio - PIXEL_RATIO_STEP);
+    renderer.setPixelRatio(pixelRatio);
+    resize();
+    return true;
+  };
+  return { renderer, scene, camera, resize, lowerResolution };
 }
 
 export function createFrameLines(scene: THREE.Scene, width: number, depth: number, ticks: number) {

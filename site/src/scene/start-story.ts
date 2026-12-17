@@ -1,3 +1,4 @@
+import { createFrameBudget } from "./frame-budget";
 import { createStoryScene, type StoryScene } from "./story-scene";
 import { createCallouts } from "../story/callouts";
 import { createStoryText } from "../story/story-text";
@@ -40,13 +41,14 @@ export async function startStory() {
 
   await loadCanvasFonts();
   const scene = tryCreateScene(document.getElementById("gl") as HTMLCanvasElement, reducedMotion);
-  const callouts = scene ? createCallouts(scene.camera, scene.wifiCard) : undefined;
+  const callouts = scene ? createCallouts(scene.camera, scene.wifiCard, scene.canvas) : undefined;
   if (scene) addEventListener("resize", scene.resize);
 
   const pointer = { x: 0, y: 0 };
   addEventListener(
     "pointermove",
     (event) => {
+      if (event.pointerType !== "mouse") return;
       pointer.x = event.clientX / innerWidth - 0.5;
       pointer.y = event.clientY / innerHeight - 0.5;
     },
@@ -55,7 +57,10 @@ export async function startStory() {
 
   const startedAt = performance.now();
   let smoothed = -1;
+  const budget = createFrameBudget();
+  let canLowerResolution = true;
   const frame = (now: number) => {
+    if (scene && canLowerResolution && budget.isStruggling(now)) canLowerResolution = scene.lowerResolution();
     const target = scrollProgress();
     smoothed = smoothed < 0 || reducedMotion ? target : smoothed + (target - smoothed) * SCROLL_SMOOTHING;
     if (Math.abs(target - smoothed) < 1e-5) smoothed = target;

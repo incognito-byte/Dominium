@@ -11,6 +11,8 @@ import { fadeWindow } from "../story/timeline";
 export interface StoryScene {
   camera: THREE.Camera;
   wifiCard: THREE.Object3D;
+  canvas: HTMLCanvasElement;
+  lowerResolution(): boolean;
   resize(): void;
   render(p: number, time: number, pointer: { x: number; y: number }): void;
 }
@@ -23,7 +25,7 @@ export function createStoryScene(canvas: HTMLCanvasElement, reducedMotion: boole
   const resize = () => {
     stage.resize();
     framing.aspect = camera.aspect;
-    if (hero) framing.heroTextTop = hero.getBoundingClientRect().top / innerHeight;
+    if (hero) framing.heroTextTop = hero.getBoundingClientRect().top / canvas.clientHeight;
   };
   resize();
   const particles = createParticles(scene, PLATE_HEIGHT);
@@ -58,5 +60,5 @@ export function createStoryScene(canvas: HTMLCanvasElement, reducedMotion: boole
     renderer.render(scene, camera);
   }
 
-  return { camera, wifiCard: wifi.card, resize, render };
+  return { camera, wifiCard: wifi.card, canvas, resize, lowerResolution: stage.lowerResolution, render };
 }

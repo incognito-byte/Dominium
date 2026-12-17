@@ -15,7 +15,7 @@ function callout(id: string) {
   return { element, label: element.querySelector("b")! };
 }
 
-export function createCallouts(camera: THREE.Camera, wifiCard: THREE.Object3D) {
+export function createCallouts(camera: THREE.Camera, wifiCard: THREE.Object3D, canvas: HTMLCanvasElement) {
   const download = callout("k-dl");
   const disk = callout("k-disk");
   const wifi = callout("k-wifi");
@@ -28,10 +28,10 @@ export function createCallouts(camera: THREE.Camera, wifiCard: THREE.Object3D) {
     target.element.style.opacity = String(opacity);
     if (opacity <= 0) return;
     projected.copy(world).project(camera);
-    const dotLeft = (projected.x * 0.5 + 0.5) * innerWidth - DOT_SIZE / 2;
-    const y = (-projected.y * 0.5 + 0.5) * innerHeight - target.element.offsetHeight / 2;
+    const dotLeft = (projected.x * 0.5 + 0.5) * canvas.clientWidth - DOT_SIZE / 2;
+    const y = (-projected.y * 0.5 + 0.5) * canvas.clientHeight - target.element.offsetHeight / 2;
     const width = target.element.offsetWidth;
-    const flip = labelOnLeft || dotLeft + width > innerWidth - EDGE;
+    const flip = labelOnLeft || dotLeft + width > canvas.clientWidth - EDGE;
     target.element.classList.toggle("flip", flip);
     const x = flip ? dotLeft + DOT_SIZE - width : dotLeft;
     target.element.style.transform = `translate(${x}px, ${y}px)`;
