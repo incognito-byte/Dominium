@@ -46,6 +46,15 @@ export function archivedPage(name: DocumentName, revision: number): string {
   return `${name}-${revision}.html`;
 }
 
+export function archivedCopy(name: DocumentName, text: string, revision: number): string {
+  const linked = DOCUMENTS.reduce(
+    (page, document) => page.replaceAll(`href="./${currentPage(document)}"`, `href="./${archivedPage(document, revision)}"`),
+    text,
+  );
+  const note = `<p class="revision-note">This is revision ${revision}, kept as it was published. <a href="./${currentPage(name)}">Read the current version</a>.</p>`;
+  return linked.replace(/(<p class="updated">Effective [^<]*<\/p>)/, `$1\n      ${note}`);
+}
+
 export function fingerprint(text: string): string {
   return `sha256-${createHash("sha256").update(text).digest("hex")}`;
 }
@@ -113,7 +122,7 @@ export function checkRevisions(revisions: readonly Revision[], site: SiteFiles):
       errors.push(`${page} is missing.`);
       continue;
     }
-    if (fingerprint(text) !== latest.fingerprints[name]) {
+    if (fingerprint(archivedCopy(name, text, latest.revision)) !== latest.fingerprints[name]) {
       errors.push(
         `${page} changed since revision ${latest.revision}. Run "pnpm agreement:revise" to publish it as revision ${latest.revision + 1}.`,
       );
@@ -194,6 +203,9 @@ export function nextRevision(
   effectiveDate: string,
   summary: string,
 ): Revision {
-  const fingerprints = Object.fromEntries(DOCUMENTS.map((name) => [name, fingerprint(pages[name])])) as Record<DocumentName, string>;
-  return { revision: revisions.length + 1, effectiveDate, summary, fingerprints };
+  const revision = revisions.length + 1;
+  const fingerprints = Object.fromEntries(
+    DOCUMENTS.map((name) => [name, fingerprint(archivedCopy(name, pages[name], revision))]),
+  ) as Record<DocumentName, string>;
+  return { revision, effectiveDate, summary, fingerprints };
 }

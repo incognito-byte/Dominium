@@ -2,6 +2,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   agreementRecord,
+  archivedCopy,
   checkAgainstPublished,
   checkRevisions,
   fetchPublishedHistory,
@@ -25,7 +26,10 @@ function revisionFor(revision: number, terms: string, privacy: string, effective
     revision,
     effectiveDate,
     summary: `Revision ${revision}.`,
-    fingerprints: { terms: fingerprint(terms), privacy: fingerprint(privacy) },
+    fingerprints: {
+      terms: fingerprint(archivedCopy("terms", terms, revision)),
+      privacy: fingerprint(archivedCopy("privacy", privacy, revision)),
+    },
   };
 }
 
@@ -35,8 +39,8 @@ describe("checkRevisions", () => {
   const published = {
     "terms.html": terms,
     "privacy.html": privacy,
-    "terms-1.html": terms,
-    "privacy-1.html": privacy,
+    "terms-1.html": archivedCopy("terms", terms, 1),
+    "privacy-1.html": archivedCopy("privacy", privacy, 1),
   };
 
   it("accepts documents that match the latest revision", () => {
@@ -67,8 +71,15 @@ describe("checkRevisions", () => {
 
   it("requires revision numbers to count up from 1 and dates not to go back", () => {
     const later = page("terms two", "2026-12-10");
-    const site = siteWith({ ...published, "terms.html": later, "privacy.html": withEffectiveDate(privacy, "2026-12-10"), "terms-2.html": later, "privacy-2.html": withEffectiveDate(privacy, "2026-12-10") });
-    const second = revisionFor(2, later, withEffectiveDate(privacy, "2026-12-10"), "2026-12-10");
+    const laterPrivacy = withEffectiveDate(privacy, "2026-12-10");
+    const site = siteWith({
+      ...published,
+      "terms.html": later,
+      "privacy.html": laterPrivacy,
+      "terms-2.html": archivedCopy("terms", later, 2),
+      "privacy-2.html": archivedCopy("privacy", laterPrivacy, 2),
+    });
+    const second = revisionFor(2, later, laterPrivacy, "2026-12-10");
     expect(checkRevisions([revisionFor(1, terms, privacy), second], site)).toEqual([
       "Revision 2 cannot take effect before revision 1.",
     ]);
@@ -111,6 +122,25 @@ describe("agreementRecord", () => {
         privacy: "https://incognito-byte.github.io/Dominium/privacy-2.html",
       },
     });
+  });
+});
+
+describe("archivedCopy", () => {
+  const terms = page('<a href="./privacy.html">Privacy Policy</a><footer><a href="./privacy.html">Privacy</a><a href="./terms.html">Terms</a><a href="./licenses.html">Licenses</a></footer>');
+
+  it("links each permanent copy to the matching copy of the other document", () => {
+    const copy = archivedCopy("terms", terms, 2);
+    expect(copy).not.toContain('href="./privacy.html"');
+    expect(copy.match(/href="\.\/privacy-2\.html"/g)).toHaveLength(2);
+    expect(copy).toContain('<a href="./terms-2.html">Terms</a>');
+    expect(copy).toContain('href="./licenses.html"');
+  });
+
+  it("says which revision it is and links to the current version", () => {
+    expect(archivedCopy("terms", terms, 2)).toContain(
+      '<p class="revision-note">This is revision 2, kept as it was published. <a href="./terms.html">Read the current version</a>.</p>',
+    );
+    expect(archivedCopy("privacy", page(""), 1)).toContain('<a href="./privacy.html">Read the current version</a>');
   });
 });
 

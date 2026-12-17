@@ -4,8 +4,8 @@
     "effectiveDate": "2026-12-17",
     "summary": "First version of the Terms of Use and the Privacy Policy.",
     "fingerprints": {
-      "terms": "sha256-f074a270c4032aca771d5e7a1cbfb2788f01ff0945d959b21cedfb686387766d",
-      "privacy": "sha256-225edd31ad684487768b0417cbbe44e3054b7cb024b7ba0f3ab3e3cf5c23e40c"
+      "terms": "sha256-83bb3a8f2aa1139b9391ab03075d59d458281d03ebbc6990f421dec620ef4150",
+      "privacy": "sha256-d45e0c191903a282122c062d4982cdc909a478b69a4bf4c58e4008c6be93d1c9"
     }
   }
 ]

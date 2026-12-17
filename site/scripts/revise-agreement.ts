@@ -3,6 +3,7 @@ import { join } from "node:path";
 import {
   DOCUMENTS,
   REVISIONS_FILE,
+  archivedCopy,
   archivedPage,
   checkAgainstPublished,
   checkRevisions,
@@ -45,7 +46,7 @@ const pages = Object.fromEntries(
   DOCUMENTS.map((name) => [name, withEffectiveDate(readFileSync(join(siteRoot, currentPage(name)), "utf8"), effectiveDate)]),
 ) as Record<DocumentName, string>;
 
-if (latest && DOCUMENTS.every((name) => fingerprint(pages[name]) === latest.fingerprints[name])) {
+if (latest && DOCUMENTS.every((name) => fingerprint(archivedCopy(name, pages[name], latest.revision)) === latest.fingerprints[name])) {
   fail(`Neither document changed since revision ${latest.revision}. Nothing to publish.`);
 }
 
@@ -61,7 +62,7 @@ const updated = [...revisions, revision];
 const pendingFiles = new Map<string, string>(
   DOCUMENTS.flatMap((name) => [
     [currentPage(name), pages[name]],
-    [archivedPage(name, revision.revision), pages[name]],
+    [archivedPage(name, revision.revision), archivedCopy(name, pages[name], revision.revision)],
   ]),
 );
 const onDisk = siteFiles(siteRoot);
