@@ -37,11 +37,6 @@ export const TIMELINE = {
   iconUp: [0.92, 0.985],
 } as const;
 
-export const WIPE_HALF_WIDTH = 4.4;
-
-export const wipeEdge = (p: number) => lerp(-WIPE_HALF_WIDTH, WIPE_HALF_WIDTH, progress(p, ...TIMELINE.dissolve));
-
-export const wipeReachesAt = (x: number) =>
-  lerp(TIMELINE.dissolve[0], TIMELINE.dissolve[1], (x + WIPE_HALF_WIDTH) / (2 * WIPE_HALF_WIDTH));
+export const breaksLooseAt = (seed: number) => lerp(TIMELINE.dissolve[0], TIMELINE.dissolve[1], seed * 0.6);
 
 export const liftY = (p: number) => LIFT_HEIGHT * easeInOut(progress(p, ...TIMELINE.lift));

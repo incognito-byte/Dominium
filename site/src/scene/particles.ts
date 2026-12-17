@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { LIFT_HEIGHT, TIMELINE as T, clamp, easeOut, lerp, liftY, progress, smooth, wipeEdge, wipeReachesAt } from "../story/timeline";
+import { LIFT_HEIGHT, TIMELINE as T, clamp, easeOut, lerp, liftY, progress, smooth, breaksLooseAt } from "../story/timeline";
 import { PLATE_DEPTH, PLATE_WIDTH } from "./app-window";
 
 export interface SurfaceLayer {
@@ -78,16 +78,17 @@ function createParticle(i: number, random: () => number, initialTop: number): Pa
   const layer = layerIndex / 9;
   const base = gradientColor(layer, new THREE.Color());
 
+  const seed = random();
   return {
     base,
     ui: base.clone(),
     top: initialTop,
-    reveal: wipeReachesAt(plate.x - TILE_X / 2),
+    reveal: breaksLooseAt(seed),
     cloud,
     block,
     plate,
     layer,
-    seed: random(),
+    seed,
     spin: new THREE.Vector3(random() * 6, random() * 6, random() * 6),
     distance: Math.min(1, Math.hypot(block.x, block.z) / 1.6),
   };
@@ -160,7 +161,6 @@ export function createParticles(scene: THREE.Scene, initialTop: number) {
   }
 
   function placeLeavingApp(q: Particle, time: number, p: number, appY: number) {
-    const revealed = wipeEdge(p) >= q.plate.x - TILE_X / 2;
     const loosen = easeOut(progress(p, q.reveal, q.reveal + 0.01));
     const toCloud = cloudShare(q, p);
     dummy.position.set(q.plate.x, appY + lerp(q.top / 2, q.top + 0.15 + q.seed * 0.3, loosen), q.plate.z);
@@ -170,9 +170,8 @@ export function createParticles(scene: THREE.Scene, initialTop: number) {
       q.spin.y * toCloud,
       q.spin.z * toCloud,
     );
-    dummy.scale
-      .set(lerp(TILE_X, CUBE, loosen), lerp(q.top, CUBE, loosen), lerp(TILE_Z, CUBE, loosen))
-      .multiplyScalar(revealed ? 1 : 0);
+    dummy.scale.set(lerp(TILE_X, CUBE, loosen), lerp(q.top, CUBE, loosen), lerp(TILE_Z, CUBE, loosen));
+
   }
 
   function placeFallingAndSpreading(q: Particle, time: number, fall: number, spread: number, gone: number) {
@@ -198,7 +197,7 @@ export function createParticles(scene: THREE.Scene, initialTop: number) {
     const spread = progress(p, ...T.spread);
     const gone = progress(p, 0.355, 0.385);
     const appY = liftY(p);
-    mesh.visible = p > T.dissolve[0] && gone < 1;
+    mesh.visible = p >= T.dissolve[0] && gone < 1;
     if (!mesh.visible) return;
 
     const tinted = p < T.fall[0] + 0.01;
