@@ -71,6 +71,14 @@ function chapterRange(section: HTMLElement) {
   return [start, Math.min(end, 1)] as const;
 }
 
+// The part of a chapter the framing is fitted to. Defaults to the whole chapter; a chapter can narrow it
+// (data-fit) so a deliberate close-up at its start may overflow the screen instead of shrinking the rest.
+function fitRange(section: HTMLElement) {
+  if (!section.dataset.fit) return chapterRange(section);
+  const [start, end] = section.dataset.fit.split(",").map(Number);
+  return [start, end] as const;
+}
+
 function fit(subject: Rect, free: Rect): View {
   const freeWidth = free.right - free.left;
   const freeHeight = free.bottom - free.top;
@@ -104,25 +112,29 @@ export function createViewShift({ canvas, scene, camera, header, footer, poseSce
   const chapters = [...document.querySelectorAll<HTMLElement>(".t[data-range]")];
   let stops: Stop[] = [];
 
-  function chapterStop(section: HTMLElement, headerBottom: number, footerTop: number, width: number, height: number): Stop {
-    const [start, end] = chapterRange(section);
+  function chapterStop(section: HTMLElement, origin: DOMRect, headerBottom: number, footerTop: number, width: number, height: number): Stop {
+    const [start, end] = fitRange(section);
     const subject = emptyRect();
     for (let i = 0; i < SAMPLES_PER_CHAPTER; i++) {
       poseScene(lerp(start, end, i / (SAMPLES_PER_CHAPTER - 1)), 0);
       addVisibleScene(subject, scene, camera, width, height);
     }
-    const free = freeAreaBeside(section.getBoundingClientRect(), headerBottom, footerTop, width, height);
-    return { p: (start + end) / 2, view: fit(subject, free) };
+    const text = section.getBoundingClientRect();
+    const free = freeAreaBeside(new DOMRect(text.x - origin.x, text.y - origin.y, text.width, text.height), headerBottom, footerTop, width, height);
+    const [chapterStart, chapterEnd] = chapterRange(section);
+    return { p: (chapterStart + chapterEnd) / 2, view: fit(subject, free) };
   }
 
   function measure() {
     camera.clearViewOffset();
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
-    const headerBottom = header?.getBoundingClientRect().bottom ?? 0;
-    const footerTop = footer?.getBoundingClientRect().top ?? height;
+    // Measure relative to the canvas, not the viewport, so a shifting visual viewport can't skew the fit.
+    const origin = canvas.getBoundingClientRect();
+    const headerBottom = header ? header.getBoundingClientRect().bottom - origin.top : 0;
+    const footerTop = footer ? footer.getBoundingClientRect().top - origin.top : height;
     stops = chapters
-      .map((section) => chapterStop(section, headerBottom, footerTop, width, height))
+      .map((section) => chapterStop(section, origin, headerBottom, footerTop, width, height))
       .sort((a, b) => a.p - b.p);
   }
 
