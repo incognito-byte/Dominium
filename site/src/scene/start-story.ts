@@ -41,8 +41,8 @@ function tryCreateScene(canvas: HTMLCanvasElement, reducedMotion: boolean): Stor
 
 export async function startStory() {
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  wireJumpLinks(reducedMotion);
   const text = createStoryText(document.getElementById("steps")!);
+  wireJumpLinks(reducedMotion);
 
   await loadCanvasFonts();
   const scene = tryCreateScene(document.getElementById("gl") as HTMLCanvasElement, reducedMotion);

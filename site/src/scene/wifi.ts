@@ -93,16 +93,16 @@ export function createWifi(scene: THREE.Scene) {
   const cursorPoint = new THREE.Vector3();
 
   function update(p: number, time: number, online: boolean) {
-    const opacity = fadeWindow(p, 0.47, 0.655, 0.02) * (1 - progress(p, 0.84, 0.86));
+    const opacity = fadeWindow(p, 0.558, 0.712, 0.02) * (1 - progress(p, 0.866, 0.883));
     const visible = opacity > 0;
     group.visible = visible;
     sign.visible = visible;
-    cursor.visible = visible && p > 0.495;
+    cursor.visible = visible && p > 0.578;
     if (!visible) return;
 
     card.draw({ on: online });
     card.mesh.material.opacity = opacity;
-    group.position.y = CARD_HOME_Y + (1 - easeOut(progress(p, 0.47, 0.5))) * 1.5;
+    group.position.y = CARD_HOME_Y + (1 - easeOut(progress(p, 0.558, 0.583))) * 1.5;
     sign.position.set(group.position.x - 0.2, group.position.y + 1.25 + Math.sin(time * 1.2) * 0.04, group.position.z - 0.3);
 
     const off = progress(p, ...T.arcsOff);
