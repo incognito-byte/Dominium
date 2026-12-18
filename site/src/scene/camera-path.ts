@@ -52,7 +52,10 @@ const PORTRAIT_HERO_PULL_BACK = 0.84;
 const PORTRAIT_PULL_BACK = 1.3;
 const PORTRAIT_HERO_END = 0.0221;
 
+const PORTRAIT_OPENING_PULL_BACK = 1.12;
+
 export const PORTRAIT_SHOTS = pulledBack((p) => {
+  if (p === 0) return PORTRAIT_HERO_PULL_BACK * PORTRAIT_OPENING_PULL_BACK;
   if (p <= PORTRAIT_HERO_END) return PORTRAIT_HERO_PULL_BACK;
   return inPullBackRange(p) ? PORTRAIT_PULL_BACK : 1;
 });
