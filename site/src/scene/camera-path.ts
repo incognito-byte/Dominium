@@ -55,9 +55,15 @@ const PORTRAIT_HERO_PULL_BACK = 0.84;
 const PORTRAIT_PULL_BACK = 1.3;
 const PORTRAIT_HERO_END = 0.0221;
 
-const PORTRAIT_OPENING_PULL_BACK = 1.12;
+const PORTRAIT_OPENING_PULL_BACK = 1.05;
 
-const PORTRAIT_KEYFRAMES = KEYFRAMES.map((shot) => (PORTRAIT_WEB_SHOT_AT.includes(shot.p) ? { ...shot, ...PORTRAIT_WEB_SHOT } : shot));
+// On portrait screens the opening shot is angled so the app window fills more of the space above the headline.
+const PORTRAIT_OPENING_SHOT: Pick<Shot, "position"> = { position: [1.5, 9, 3.8] };
+
+const PORTRAIT_KEYFRAMES = KEYFRAMES.map((shot) => {
+  if (shot.p === 0) return { ...shot, ...PORTRAIT_OPENING_SHOT };
+  return PORTRAIT_WEB_SHOT_AT.includes(shot.p) ? { ...shot, ...PORTRAIT_WEB_SHOT } : shot;
+});
 
 export const PORTRAIT_SHOTS = pulledBack((p) => {
   if (p === 0) return PORTRAIT_HERO_PULL_BACK * PORTRAIT_OPENING_PULL_BACK;
