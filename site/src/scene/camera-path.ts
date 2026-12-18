@@ -37,8 +37,11 @@ const KEYFRAMES: Shot[] = [
   { p: 1, position: [0, 2.6, 12], look: [0, 2.3, 0] },
 ];
 
-function pulledBack(scaleAt: (p: number) => number): Shot[] {
-  return KEYFRAMES.map((shot) => {
+const PORTRAIT_WEB_SHOT: Pick<Shot, "position" | "look"> = { position: [4, 9, 10.5], look: [0.8, 0.3, 1] };
+const PORTRAIT_WEB_SHOT_AT = [0.8184, 0.8846];
+
+function pulledBack(scaleAt: (p: number) => number, frames: Shot[] = KEYFRAMES): Shot[] {
+  return frames.map((shot) => {
     const scale = scaleAt(shot.p);
     return { ...shot, position: shot.position.map((v, i) => shot.look[i] + (v - shot.look[i]) * scale) as Triple };
   });
@@ -54,11 +57,13 @@ const PORTRAIT_HERO_END = 0.0221;
 
 const PORTRAIT_OPENING_PULL_BACK = 1.12;
 
+const PORTRAIT_KEYFRAMES = KEYFRAMES.map((shot) => (PORTRAIT_WEB_SHOT_AT.includes(shot.p) ? { ...shot, ...PORTRAIT_WEB_SHOT } : shot));
+
 export const PORTRAIT_SHOTS = pulledBack((p) => {
   if (p === 0) return PORTRAIT_HERO_PULL_BACK * PORTRAIT_OPENING_PULL_BACK;
   if (p <= PORTRAIT_HERO_END) return PORTRAIT_HERO_PULL_BACK;
   return inPullBackRange(p) ? PORTRAIT_PULL_BACK : 1;
-});
+}, PORTRAIT_KEYFRAMES);
 
 const HERO_LIFT_WHEN_TEXT_STARTS_HIGH = 1.5;
 const HERO_TEXT_HIGH = 0.4;
@@ -79,7 +84,7 @@ function heroRoom(heroTextTop: number) {
 
 const scratch = new THREE.Vector3();
 
-const PORTRAIT = 1.1;
+export const PORTRAIT = 1.1;
 
 export interface Framing {
   aspect: number;

@@ -15,7 +15,7 @@ export interface Hopper {
   rest(at: THREE.Vector3, sinceLanding: number, time: number): void;
 }
 
-export function createHopper(scene: THREE.Scene, color: number): Hopper {
+export function createHopper(scene: THREE.Scene, color: number, surfaceAt: (x: number, z: number) => number = () => 0): Hopper {
   const mesh = new THREE.Mesh(
     new THREE.BoxGeometry(HOPPER_SIZE, HOPPER_SIZE, HOPPER_SIZE),
     new THREE.MeshStandardMaterial({ color, roughness: 0.45, metalness: 0.05 }),
@@ -32,6 +32,11 @@ export function createHopper(scene: THREE.Scene, color: number): Hopper {
     mesh.position.y -= amount * (HOPPER_SIZE / 2);
   }
 
+  function stayAboveSurface() {
+    const bottom = surfaceAt(mesh.position.x, mesh.position.z) + (HOPPER_SIZE / 2) * mesh.scale.y;
+    mesh.position.y = Math.max(mesh.position.y, bottom);
+  }
+
   function hopAlong(from: THREE.Vector3, to: THREE.Vector3, t: number, stride = HOP_STRIDE) {
     const count = Math.max(1, Math.ceil(from.distanceTo(to) / stride));
     const along = Math.min(t * count, count - 1e-6);
@@ -46,6 +51,7 @@ export function createHopper(scene: THREE.Scene, color: number): Hopper {
     mesh.quaternion.setFromAxisAngle(axis, Math.sin(Math.PI * air) * LEAN);
     mesh.scale.setScalar(1);
     squashBy(Math.sin(Math.PI * landing) * SQUASH - Math.sin(Math.PI * air) * SQUASH * 0.4);
+    stayAboveSurface();
   }
 
   function emerge(at: THREE.Vector3, t: number) {

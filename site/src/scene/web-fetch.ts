@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { COLORS, createSlab, drawText, fillCard, fillDot, setOpacity, type Slab } from "./canvas-slab";
-import { PLATE_HEIGHT } from "./app-window";
+import { PLATE_HEIGHT, surfaceHeightAt } from "./app-window";
 import { HOPPER_SIZE, createHopper } from "./hopper";
 import { TIMELINE as T, easeInOut, easeOut, lerp, progress, type Span } from "../story/timeline";
 
@@ -15,14 +15,15 @@ const SOURCE_INK = "#4f6075";
 const CARD_WIDTH = 1.7;
 const CARD_DEPTH = 1.0;
 const CARD_GAP = 0.45;
-const CARD_ROW_X = -1.35;
-const CARD_ROW_Z = -4.4;
+const BACK_ROW = { x: -1.35, z: -4.4 };
+const FRONT_ROW = { x: -(CARD_WIDTH + CARD_GAP), z: 4.4 };
 const SINK = 0.4;
 const CARRIED_SCALE = 0.3;
 const STACK_STEP = 0.05;
 const PICK_SHARE = 0.5;
 const LOADED_STRIDE = 2.6;
-const HOME = new THREE.Vector3(2.6, PLATE_HEIGHT + 0.2 + HOPPER_SIZE / 2, -1.2);
+const HOME_AT = { x: 2.6, z: -1.2 };
+const HOME = new THREE.Vector3(HOME_AT.x, surfaceHeightAt(HOME_AT.x, HOME_AT.z) + 0.02 + HOPPER_SIZE / 2, HOME_AT.z);
 const SOURCE_SLOT = new THREE.Vector3(1.4, PLATE_HEIGHT + 0.36, -0.6);
 const FAN_LIFT = 0.8;
 const FAN_TILT = 0.6;
@@ -32,7 +33,7 @@ const STACK_TOP = HOME.y + HOPPER_SIZE / 2 + 0.02;
 
 const fannedSpot = (index: number) => new THREE.Vector3(-1.0 + index * 1.9, 2.2 + index * 0.12, 1.0 - index * 0.15);
 
-const cardSpot = (index: number) => new THREE.Vector3(CARD_ROW_X + index * (CARD_WIDTH + CARD_GAP), 0, CARD_ROW_Z);
+const cardSpotIn = (row: { x: number; z: number }, index: number) => new THREE.Vector3(row.x + index * (CARD_WIDTH + CARD_GAP), 0, row.z);
 
 const LEGS: Leg[] = [
   { kind: "emerge", share: 0.06 },
@@ -71,7 +72,7 @@ function paintSource(index: number) {
   };
 }
 
-export function createWebFetch(scene: THREE.Scene) {
+export function createWebFetch(scene: THREE.Scene, frontRow: () => boolean) {
   const cards: Slab<null>[] = SOURCES.map((_, index) => {
     const card = createSlab(CARD_WIDTH, CARD_DEPTH, 0.08, 0.12, paintSource(index), 220);
     card.draw(null);
@@ -79,9 +80,9 @@ export function createWebFetch(scene: THREE.Scene) {
     scene.add(card.mesh);
     return card;
   });
-  const fetcher = createHopper(scene, FETCHER_COLOR);
-  const stops = SOURCES.map((_, index) => cardSpot(index).setY(0.08 + HOPPER_SIZE / 2));
-  const stop = (index: number) => (index < 0 ? HOME : stops[index]);
+  const fetcher = createHopper(scene, FETCHER_COLOR, surfaceHeightAt);
+  const cardSpot = (index: number) => cardSpotIn(frontRow() ? FRONT_ROW : BACK_ROW, index);
+  const stop = (index: number) => (index < 0 ? HOME : cardSpot(index).setY(0.08 + HOPPER_SIZE / 2));
   const slot = new THREE.Vector3();
 
   function placeFetcher(p: number, time: number) {
