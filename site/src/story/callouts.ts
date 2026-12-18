@@ -1,9 +1,9 @@
 import * as THREE from "three";
 import { PLATE_DEPTH, PLATE_HEIGHT, PLATE_WIDTH } from "../scene/app-window";
 import { AGENT_STEP_COUNT, agentStepAt } from "../scene/agent-worker";
-import { PORTRAIT } from "../scene/camera-path";
 import { ATTACHMENT_SLOT } from "../scene/documents";
 import { SOURCE_COUNT, sourcesFound } from "../scene/web-fetch";
+import type { StoryLayout } from "./layout";
 import { FIRST_ANSWER } from "./sample-chat";
 import { TIMELINE as T, clamp, fadeWindow, progress } from "./timeline";
 
@@ -47,7 +47,7 @@ function callout(id: string) {
 
 type Callout = ReturnType<typeof callout>;
 
-export function createCallouts(camera: THREE.Camera, wifiCard: THREE.Object3D, agentWorker: THREE.Object3D, webFetcher: THREE.Object3D, canvas: HTMLCanvasElement) {
+export function createCallouts(camera: THREE.Camera, wifiCard: THREE.Object3D, agentWorker: THREE.Object3D, webFetcher: THREE.Object3D, canvas: HTMLCanvasElement, currentLayout: () => StoryLayout) {
   const download = callout("k-dl");
   const disk = callout("k-disk");
   const wifi = callout("k-wifi");
@@ -109,7 +109,7 @@ export function createCallouts(camera: THREE.Camera, wifiCard: THREE.Object3D, a
     agent.label.textContent = `Agent · step ${Math.min(agentStepAt(p), AGENT_STEP_COUNT)} of ${AGENT_STEP_COUNT}`;
     workerPoint.copy(agentWorker.position).add(ABOVE_WORKER);
     place(agent, fadeWindow(p, T.agentRun[0] + 0.003, T.agentRun[1]), workerPoint);
-    if ((camera as THREE.PerspectiveCamera).aspect < PORTRAIT) place(files, fadeWindow(p, 0.7235, 0.7662), ATTACHMENT_SLOT);
+    if (currentLayout() === "stacked") place(files, fadeWindow(p, 0.7235, 0.7662), ATTACHMENT_SLOT);
     else place(files, fadeWindow(p, 0.7235, 0.7662), PLATE_BACK_CORNER, true);
     const found = sourcesFound(p);
     web.label.textContent = found === 0 ? "Searching the web" : `Found ${found} of ${SOURCE_COUNT} sources`;

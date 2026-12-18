@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <title>Story sweep · Dominium site</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 24px;
+        font: 14px/1.45 system-ui, sans-serif;
+        color: #1c1a17;
+        background: #f3f1ed;
+      }
+      h1 {
+        margin: 0 0 4px;
+        font-size: 20px;
+      }
+      h2 {
+        margin: 28px 0 6px;
+        font-size: 15px;
+      }
+      p {
+        max-width: 72ch;
+        margin: 0 0 10px;
+      }
+      textarea,
+      input,
+      button {
+        font: inherit;
+      }
+      textarea {
+        width: min(100%, 72ch);
+        height: 7em;
+      }
+      button {
+        margin: 8px 8px 0 0;
+        padding: 6px 14px;
+      }
+      pre {
+        margin: 16px 0 0;
+        padding: 12px;
+        white-space: pre-wrap;
+        background: #fff;
+        border: 1px solid #d8d4cc;
+      }
+      iframe {
+        display: block;
+        border: 0;
+        transform-origin: 0 0;
+      }
+      iframe.probe {
+        position: fixed;
+        left: 0;
+        top: 0;
+        opacity: 0.01;
+        pointer-events: none;
+      }
+      #sheet {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 12px;
+      }
+      figure {
+        margin: 0;
+      }
+      figcaption {
+        font: 12px ui-monospace, monospace;
+      }
+      .tile {
+        overflow: hidden;
+        background: #000;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Story sweep</h1>
+    <p>
+      This page loads the landing page at many window sizes and checks it. Run it from the dev server (<code>pnpm sweep</code>) and keep this tab in
+      front while a check runs. It is not part of the published site.
+    </p>
+
+    <h2>Window sizes</h2>
+    <textarea id="sizes" spellcheck="false">
+320x568 360x640 375x667 390x844 430x932
+600x800 768x1024 834x1194 1024x768 1024x1024 1180x820
+667x375 844x390
+1280x640 1280x720 1366x650 1440x900 1536x730
+1742x1232 1790x1226 1920x600 1920x1080 2560x1080 2560x1440</textarea
+    >
+    <div>
+      <button id="check-layout" type="button">Check layout</button>
+      <button id="check-motion" type="button">Check motion</button>
+    </div>
+    <p>
+      <b>Check layout</b> looks at every chapter: text under the header or over the footer, cut-off heading words, and a scene that is off screen,
+      very small, or on top of the text. <b>Check motion</b> scrolls the whole story and lists each move of more than 4% of the screen that the
+      per-chapter framing adds to the camera path. Deliberate close-ups appear in that list too, so read it as a report, not as pass or fail.
+    </p>
+    <p>
+      The checks measure the scene as one loose box. While the cubes fall in "Download the AI once.", that box is larger than what you see, so
+      phone and tablet sizes can report text cover there. Look at that chapter below before you act on it.
+    </p>
+    <pre id="report">No check has run yet.</pre>
+
+    <h2>Look at one size</h2>
+    <p>Shows the page at one window size and several scroll positions (0 is the top, 1 is the end; at most 12).</p>
+    <input id="tile-size" value="1440x900" size="12" aria-label="Window size" />
+    <input id="tile-positions" value="0 0.03 0.055 0.115 0.15 0.3 0.38 0.48 0.6 0.72 0.86 1" size="60" aria-label="Scroll positions" />
+    <button id="show-tiles" type="button">Show</button>
+    <div id="sheet"></div>
+
+    <script type="module" src="/src/sweep/sweep-page.ts"></script>
+  </body>
+</html>
