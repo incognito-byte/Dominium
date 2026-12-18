@@ -49,7 +49,7 @@ a:focus-visible {
 }
 
 .scroller {
-  height: 1450vh;
+  height: 1970vh;
 }
 
 .hud {
@@ -242,6 +242,7 @@ nav a[aria-current="true"] {
 }
 
 .call b {
+  font-variant-numeric: tabular-nums;
   background: var(--ink);
   color: var(--paper);
   padding: 7px 12px;
@@ -349,22 +350,30 @@ nav a[aria-current="true"] {
   header nav a:not(.dl) {
     display: none;
   }
-  .steps {
-    flex: 1;
-    margin-right: 16px;
+  .foot {
+    bottom: 10px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
   }
   .steps button {
     flex: 1;
     max-width: 34px;
   }
   .foot .legal {
-    gap: 12px;
+    gap: 14px;
     font-size: 12px;
+    line-height: 18px;
     white-space: nowrap;
+    transition: opacity 0.3s;
+  }
+  .foot.before-end .legal {
+    visibility: hidden;
+    opacity: 0;
   }
   .t {
     top: auto;
-    bottom: 64px;
+    bottom: 72px;
     transform: none;
     width: calc(100vw - 32px);
   }

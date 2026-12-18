@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { createAgentWorker } from "./agent-worker";
 import { createAppIcon } from "./app-icon";
 import { PLATE_DEPTH, PLATE_HEIGHT, PLATE_WIDTH, createAppWindow } from "./app-window";
 import { cameraPose } from "./camera-path";
@@ -7,12 +8,15 @@ import { createParticles } from "./particles";
 import { createGlassCase } from "./glass-case";
 import { createFrameLines, createStage } from "./stage";
 import { createViewShift } from "./view-shift";
+import { createWebFetch } from "./web-fetch";
 import { createWifi } from "./wifi";
 import { fadeWindow } from "../story/timeline";
 
 export interface StoryScene {
   camera: THREE.Camera;
   wifiCard: THREE.Object3D;
+  agentWorker: THREE.Object3D;
+  webFetcher: THREE.Object3D;
   canvas: HTMLCanvasElement;
   lowerResolution(): boolean;
   resize(): void;
@@ -30,7 +34,9 @@ export function createStoryScene(canvas: HTMLCanvasElement, reducedMotion: boole
   const appWindow = createAppWindow(scene);
   const glassCase = createGlassCase(scene);
   const wifi = createWifi(scene);
+  const agent = createAgentWorker(scene);
   const documents = createDocuments(scene);
+  const webFetch = createWebFetch(scene);
   const icon = createAppIcon(scene, reducedMotion);
 
   icon.draw();
@@ -41,12 +47,14 @@ export function createStoryScene(canvas: HTMLCanvasElement, reducedMotion: boole
 
   function poseScene(p: number, time: number) {
     particles.update(p, time);
-    blockLines.material.opacity = 0.55 * fadeWindow(p, 0.17, 0.3, 0.02);
-    plateLines.material.opacity = 0.45 * fadeWindow(p, 0.33, 0.558, 0.02);
+    blockLines.material.opacity = 0.55 * fadeWindow(p, 0.125, 0.2206, 0.02);
+    plateLines.material.opacity = 0.45 * fadeWindow(p, 0.2426, 0.4103, 0.02);
     const { online } = appWindow.update(p);
     glassCase.update(p);
     wifi.update(p, time, online);
+    agent.update(p, time);
     documents.update(p);
+    webFetch.update(p, time);
     icon.update(p, time);
 
     cameraPose(p, framing, position, look);
@@ -74,5 +82,5 @@ export function createStoryScene(canvas: HTMLCanvasElement, reducedMotion: boole
     renderer.render(scene, camera);
   }
 
-  return { camera, wifiCard: wifi.card, canvas, resize, lowerResolution: stage.lowerResolution, render };
+  return { camera, wifiCard: wifi.card, agentWorker: agent.worker, webFetcher: webFetch.fetcher, canvas, resize, lowerResolution: stage.lowerResolution, render };
 }

@@ -13,6 +13,8 @@ interface Section {
 }
 
 const SETTLED_SHARE = 0.32;
+const ENTER_LEAD = 0.0085;
+const LEAVE_FADE = 0.018;
 
 function chapterName(element: HTMLElement) {
   return element.querySelector("h1, h2")?.textContent?.trim() ?? "";
@@ -46,7 +48,7 @@ function splitIntoWords(heading: HTMLElement) {
   });
 }
 
-export function createStoryText(progressBar: HTMLElement) {
+export function createStoryText(progressBar: HTMLElement, footer: HTMLElement | null) {
   const sections: Section[] = [...document.querySelectorAll<HTMLElement>("[data-range]")].map((element) => {
     const [start, end] = (element.dataset.range ?? "0,1").split(",").map(Number);
     const { step, bar } = createStep(chapterName(element), start, end);
@@ -78,12 +80,16 @@ export function createStoryText(progressBar: HTMLElement) {
     });
   }
 
+  const last = sections[sections.length - 1];
+  const endReached = last ? stepTarget(last.start, last.end) : 1;
+
   function update(p: number) {
     markCurrentChapter(p);
+    footer?.classList.toggle("before-end", p < endReached);
     for (const section of sections) {
       const length = section.end - section.start;
-      const entering = section.start === 0 ? 1 : progress(p, section.start - 0.012, section.start + length * 0.32);
-      const leaving = section.end > 1 ? 0 : progress(p, section.end - 0.025, section.end);
+      const entering = section.start === 0 ? 1 : progress(p, section.start - ENTER_LEAD, section.start + length * SETTLED_SHARE);
+      const leaving = section.end > 1 ? 0 : progress(p, section.end - LEAVE_FADE, section.end);
       const visible = entering > 0 && leaving < 1;
       const style = section.element.style;
       const usable = visible && leaving < 0.5;

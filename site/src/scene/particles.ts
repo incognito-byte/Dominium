@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { LIFT_HEIGHT, TIMELINE as T, clamp, easeOut, lerp, liftY, progress, smooth, breaksLooseAt } from "../story/timeline";
+import { TIMELINE as T, clamp, easeOut, lerp, progress, smooth, breaksLooseAt } from "../story/timeline";
 import { PLATE_DEPTH, PLATE_WIDTH } from "./app-window";
 
 export interface SurfaceLayer {
@@ -16,7 +16,8 @@ interface Particle {
   ui: THREE.Color;
   top: number;
   reveal: number;
-  cloud: THREE.Vector3;
+  cloudCenter: THREE.Vector3;
+  cloudOffset: THREE.Vector3;
   block: THREE.Vector3;
   plate: THREE.Vector3;
   layer: number;
@@ -32,16 +33,26 @@ const BLOCK_WIDTH = 15;
 const BLOCK_LAYER = 150;
 const TILE_X = PLATE_WIDTH / COLUMNS;
 const TILE_Z = PLATE_DEPTH / ROWS;
-const CUBE = 0.075;
+const CUBE = 0.1;
+const CLOUD_HEIGHT = 5.8;
+const RISE_DELAY = 0.003;
+const RISE_SPREAD = 0.005;
+const RISE_LENGTH = 0.014;
+const CLOUD_BASE = -0.55;
 const CLOUD_BLOBS: readonly [number, number, number, number][] = [
-  [-1.7, 0, 0, 1.5],
-  [0, 0.55, 0, 1.95],
-  [1.75, 0.05, 0, 1.45],
-  [0.6, -0.35, 0.7, 1.35],
-  [-0.75, -0.25, -0.7, 1.3],
-  [2.9, -0.4, 0.2, 0.9],
-  [-2.9, -0.45, 0.1, 0.85],
+  [-3.2, -0.1, 0.1, 0.75],
+  [-2.1, 0.05, -0.1, 1.05],
+  [-0.8, 0.2, 0.15, 1.3],
+  [0.7, 0.25, -0.1, 1.4],
+  [2.1, 0.1, 0.1, 1.1],
+  [3.2, -0.05, 0, 0.75],
+  [-1.5, 0.95, 0, 0.95],
+  [0.1, 1.35, 0.05, 1.15],
+  [1.5, 0.95, -0.05, 0.9],
 ];
+const BLOB_WEIGHTS = CLOUD_BLOBS.map(([, , , radius]) => radius * radius);
+const TOTAL_BLOB_WEIGHT = BLOB_WEIGHTS.reduce((sum, weight) => sum + weight, 0);
+const UP = new THREE.Vector3(0, 1, 0);
 const BLOCK_COLORS = [0x6e3424, 0x9a4f38, 0xb9674e, 0xd38a6f, 0xe7b8a2, 0xf1d9cb].map((hex) => new THREE.Color(hex));
 
 export function seededRandom(seed: number) {
@@ -61,15 +72,33 @@ function gradientColor(t: number, target: THREE.Color) {
   return target.copy(BLOCK_COLORS[k]).lerp(BLOCK_COLORS[k + 1], t * last - k);
 }
 
+function pickBlob(random: () => number) {
+  let pick = random() * TOTAL_BLOB_WEIGHT;
+  const index = BLOB_WEIGHTS.findIndex((weight) => (pick -= weight) <= 0);
+  return CLOUD_BLOBS[index === -1 ? CLOUD_BLOBS.length - 1 : index];
+}
+
+function puffyPoint(random: () => number, radius: number, target: THREE.Vector3) {
+  do target.set(random() * 2 - 1, random() * 2 - 1, random() * 2 - 1);
+  while (target.lengthSq() > 1 || target.lengthSq() < 0.01);
+  target.normalize().multiplyScalar(radius * (0.6 + 0.4 * Math.sqrt(random())));
+  target.y *= 0.8;
+  target.z *= 0.75;
+  return target;
+}
+
+function cloudPoint(random: () => number) {
+  const [x, y, z, radius] = pickBlob(random);
+  const center = new THREE.Vector3(x, y, z);
+  const offset = puffyPoint(random, radius, new THREE.Vector3());
+  const height = center.y + offset.y;
+  if (height < CLOUD_BASE) offset.y = CLOUD_BASE - center.y - (CLOUD_BASE - height) * 0.15;
+  center.y += CLOUD_HEIGHT;
+  return { center, offset };
+}
+
 function createParticle(i: number, random: () => number, initialTop: number): Particle {
-  const blob = CLOUD_BLOBS[Math.floor(random() * CLOUD_BLOBS.length)];
-  let x: number, y: number, z: number;
-  do {
-    x = random() * 2 - 1;
-    y = random() * 2 - 1;
-    z = random() * 2 - 1;
-  } while (x * x + y * y + z * z > 1);
-  const cloud = new THREE.Vector3(blob[0] + x * blob[3], LIFT_HEIGHT + 0.5 + blob[1] + y * blob[3] * 0.5, blob[2] + z * blob[3] * 0.75);
+  const cloud = cloudPoint(random);
 
   const layerIndex = Math.floor(i / BLOCK_LAYER);
   const inLayer = i % BLOCK_LAYER;
@@ -84,7 +113,8 @@ function createParticle(i: number, random: () => number, initialTop: number): Pa
     ui: base.clone(),
     top: initialTop,
     reveal: breaksLooseAt(seed),
-    cloud,
+    cloudCenter: cloud.center,
+    cloudOffset: cloud.offset,
     block,
     plate,
     layer,
@@ -149,21 +179,23 @@ export function createParticles(scene: THREE.Scene, initialTop: number) {
   }
 
   function cloudPosition(q: Particle, time: number) {
-    drift.copy(q.cloud);
-    drift.x += Math.sin(time * 0.4 + q.seed * 9) * 0.08;
-    drift.y += Math.sin(time * 0.6 + q.seed * 7) * 0.06;
+    const billow = 1 + Math.sin(time * 0.55 + q.seed * 11) * 0.07;
+    const churn = Math.sin(time * 0.18 + q.cloudCenter.x) * 0.12;
+    drift.copy(q.cloudOffset).multiplyScalar(billow).applyAxisAngle(UP, churn).add(q.cloudCenter);
+    drift.x += Math.sin(time * 0.12) * 0.3 + Math.sin(time * 0.45 + q.seed * 9) * 0.05;
+    drift.y += Math.sin(time * 0.21) * 0.12 + Math.sin(time * 0.6 + q.seed * 7) * 0.05;
     return drift;
   }
 
   function cloudShare(q: Particle, p: number) {
-    const start = q.reveal + 0.004 + q.seed * 0.008;
-    return smooth(progress(p, start, start + 0.018));
+    const start = q.reveal + RISE_DELAY + q.seed * RISE_SPREAD;
+    return smooth(progress(p, start, start + RISE_LENGTH));
   }
 
-  function placeLeavingApp(q: Particle, time: number, p: number, appY: number) {
+  function placeLeavingApp(q: Particle, time: number, p: number) {
     const loosen = easeOut(progress(p, q.reveal, q.reveal + 0.01));
     const toCloud = cloudShare(q, p);
-    dummy.position.set(q.plate.x, appY + lerp(q.top / 2, q.top + 0.15 + q.seed * 0.3, loosen), q.plate.z);
+    dummy.position.set(q.plate.x, lerp(q.top / 2, q.top + 0.15 + q.seed * 0.3, loosen), q.plate.z);
     dummy.position.lerp(cloudPosition(q, time), toCloud);
     dummy.rotation.set(
       q.spin.x * toCloud + time * 0.2 * toCloud + loosen * (q.seed - 0.5) * 0.4,
@@ -195,8 +227,7 @@ export function createParticles(scene: THREE.Scene, initialTop: number) {
   function update(p: number, time: number) {
     const fall = progress(p, ...T.fall);
     const spread = progress(p, ...T.spread);
-    const gone = progress(p, 0.355, 0.385);
-    const appY = liftY(p);
+    const gone = progress(p, 0.261, 0.2831);
     mesh.visible = p >= T.dissolve[0] && gone < 1;
     if (!mesh.visible) return;
 
@@ -208,7 +239,7 @@ export function createParticles(scene: THREE.Scene, initialTop: number) {
       } else if (coloursDirty) {
         mesh.setColorAt(i, q.base);
       }
-      if (p < T.fall[0]) placeLeavingApp(q, time, p, appY);
+      if (p < T.fall[0]) placeLeavingApp(q, time, p);
       else placeFallingAndSpreading(q, time, fall, spread, gone);
       dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix);

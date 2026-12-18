@@ -33,29 +33,6 @@ function addGround(scene: THREE.Scene) {
   ground.receiveShadow = true;
   ground.userData.backdrop = true;
   scene.add(ground);
-
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = QUALITY.groundTextureSize;
-  const c = canvas.getContext("2d")!;
-  c.scale(QUALITY.groundTextureSize / 1024, QUALITY.groundTextureSize / 1024);
-  c.filter = `blur(${28 * (QUALITY.groundTextureSize / 1024)}px)`;
-  c.fillStyle = "rgba(255,255,255,.55)";
-  c.translate(512, 512);
-  c.rotate(-0.55);
-  for (let i = -6; i < 6; i++) c.fillRect(-900, i * 150, 1800, 62);
-  const windowLight = new THREE.Mesh(
-    new THREE.PlaneGeometry(34, 34),
-    new THREE.MeshBasicMaterial({
-      map: new THREE.CanvasTexture(canvas),
-      transparent: true,
-      opacity: 0.55,
-      depthWrite: false,
-    }),
-  );
-  windowLight.rotation.x = -Math.PI / 2;
-  windowLight.position.set(2, 0.002, 0);
-  windowLight.userData.backdrop = true;
-  scene.add(windowLight);
 }
 
 export function createStage(canvas: HTMLCanvasElement): Stage {

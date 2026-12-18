@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { COLORS, FONT, createSlab, drawMark, drawText, fillCard, fillDot, roundRect, setOpacity, type Paint, type Slab } from "./canvas-slab";
-import { FIRST_ANSWER, FIRST_QUESTION, HERO_ANSWER_SHOWN, SECOND_ANSWER, SECOND_QUESTION } from "../story/sample-chat";
-import { TIMELINE as T, easeInOut, easeOut, lerp, liftY, progress } from "../story/timeline";
+import { CONVERSATIONS, HERO_ANSWER_SHOWN, type Topic } from "../story/sample-chat";
+import { TIMELINE as T, easeInOut, easeOut, lerp, progress, type Span } from "../story/timeline";
 import type { SurfaceLayer } from "./particles";
 
 export const PLATE_WIDTH = 8.4;
@@ -9,11 +9,18 @@ export const PLATE_DEPTH = 5.4;
 export const PLATE_HEIGHT = 0.18;
 
 interface ChatState {
-  files: boolean;
+  topic: Topic;
   online: boolean;
 }
+interface HeaderState extends ChatState {
+  badgeShown: boolean;
+}
+interface BubbleState {
+  topic: Topic;
+  shown: number;
+}
 interface ReplyState {
-  files: boolean;
+  topic: Topic;
   shown: number;
   writing: boolean;
 }
@@ -21,6 +28,8 @@ interface ComposerState {
   attachment: boolean;
   draft: string;
 }
+
+const OTHER_CHATS = ["Lisbon trip", "Weekly notes", "Cover letter"];
 
 interface Panel<S> extends Slab<S> {
   x: number;
@@ -76,9 +85,18 @@ const paintSidebar: Paint<ChatState> = (c, width, depth, state) => {
   fillCard(c, width, depth, "#ede7dc");
   drawMark(c, 0.25, 0.32, 0.17, COLORS.ink);
   drawText(c, "Dominium", 0.4, 0.38, 0.19, 700);
-  ["New chat", "Models", "Agents", "Sessions"].forEach((name, i) => drawText(c, name, 0.24, 0.82 + i * 0.3, 0.15, 500));
+  ["New chat", "Models", "Agents", "Sessions"].forEach((name, i) => {
+    const selected = name === "Agents" && state.topic === "agent";
+    if (selected) {
+      c.fillStyle = COLORS.soft;
+      roundRect(c, 0.12, 0.6 + i * 0.3, width - 0.24, 0.3, 0.07);
+      c.fill();
+    }
+    drawText(c, name, 0.24, 0.82 + i * 0.3, 0.15, selected ? 600 : 500, selected ? COLORS.accentInk : COLORS.ink);
+  });
   drawText(c, "Chats", 0.24, 2.12, 0.12, 600, COLORS.muted);
-  const chats = state.files ? ["Lease review", "Lisbon trip", "Weekly notes"] : ["Lisbon trip", "Weekly notes", "Cover letter"];
+  const title = CONVERSATIONS[state.topic].title;
+  const chats = [title, ...OTHER_CHATS.filter((name) => name !== title)].slice(0, 3);
   chats.forEach((name, i) => {
     if (i === 0) {
       c.fillStyle = COLORS.soft;
@@ -91,10 +109,18 @@ const paintSidebar: Paint<ChatState> = (c, width, depth, state) => {
   drawText(c, state.online ? "Running on this computer" : "Offline · running here", 0.38, depth - 0.26, 0.12, 500, COLORS.muted);
 };
 
-const paintHeader: Paint<ChatState> = (c, width, depth, state) => {
+const paintHeader: Paint<HeaderState> = (c, width, depth, state) => {
   fillCard(c, width, depth);
-  drawText(c, state.files ? "Lease review" : "Lisbon trip", 0.24, 0.35, 0.18, 600);
-  if (state.online) {
+  const { title, badge } = CONVERSATIONS[state.topic];
+  drawText(c, title, 0.24, 0.35, 0.18, 600);
+  if (badge && state.badgeShown) {
+    c.font = `600 0.14px ${FONT}`;
+    const pill = c.measureText(badge).width + 0.4;
+    c.fillStyle = COLORS.soft;
+    roundRect(c, width - 0.2 - pill, 0.1, pill, 0.35, 0.17);
+    c.fill();
+    drawText(c, badge, width - 0.2 - pill / 2, 0.33, 0.14, 600, COLORS.accentInk, "center");
+  } else if (state.online) {
     c.fillStyle = "#e7efe8";
     roundRect(c, width - 1.4, 0.1, 1.2, 0.35, 0.17);
     c.fill();
@@ -107,9 +133,9 @@ const paintHeader: Paint<ChatState> = (c, width, depth, state) => {
   }
 };
 
-const paintBubble: Paint<{ files: boolean }> = (c, width, depth, state) => {
+const paintBubble: Paint<BubbleState> = (c, width, depth, state) => {
   fillCard(c, width, depth, "#ece4d8");
-  drawText(c, state.files ? SECOND_QUESTION : FIRST_QUESTION, width - 0.22, 0.35, 0.16, 500, COLORS.ink, "right");
+  drawText(c, CONVERSATIONS[state.topic].question.slice(0, state.shown), width - 0.22, 0.35, 0.16, 500, COLORS.ink, "right");
 };
 
 const VISIBLE_REPLY_LINES = 10;
@@ -119,7 +145,7 @@ const paintReply: Paint<ReplyState> = (c, width, depth, state) => {
   fillDot(c, 0.28, 0.3, 0.08, COLORS.accent);
   drawText(c, "Auto · Everyday", 0.44, 0.35, 0.13, 600, COLORS.muted);
   c.font = `400 0.165px ${FONT}`;
-  const lines = wrapLines(c, state.files ? SECOND_ANSWER : FIRST_ANSWER, width - 0.5);
+  const lines = wrapLines(c, CONVERSATIONS[state.topic].answer, width - 0.5);
   const shown: string[] = [];
   for (const line of lines) {
     if (line.start > state.shown) break;
@@ -169,6 +195,30 @@ const paintComposer: Paint<ComposerState> = (c, width, depth, state) => {
   c.stroke();
 };
 
+const RUNS: Record<Topic, Span> = {
+  trip: T.stream1,
+  agent: T.agentRun,
+  lease: T.stream2,
+  web: T.webRun,
+};
+
+function topicAt(p: number): Topic {
+  if (p >= T.webSearch[0]) return "web";
+  if (p >= T.ask2) return "lease";
+  if (p >= T.agentAsk) return "agent";
+  return "trip";
+}
+
+const typedShare = (text: string, share: number) => text.slice(0, Math.round(share * text.length));
+
+function composerAt(p: number): ComposerState {
+  const attachment = p >= T.pdfSlot[1] && p < T.ask2;
+  return {
+    attachment,
+    draft: attachment ? typedShare(CONVERSATIONS.lease.question, progress(p, T.pdfSlot[1], T.ask2)) : "",
+  };
+}
+
 export function createAppWindow(scene: THREE.Scene) {
   const group = new THREE.Group();
   scene.add(group);
@@ -192,10 +242,10 @@ export function createAppWindow(scene: THREE.Scene) {
 
   function drawHero(): SurfaceLayer[] {
     plate.draw({});
-    sidebar.draw({ files: false, online: true });
-    header.draw({ files: false, online: true });
-    bubble.draw({ files: false });
-    reply.draw({ files: false, shown: Math.round(FIRST_ANSWER.length * HERO_ANSWER_SHOWN), writing: true });
+    sidebar.draw({ topic: "trip", online: true });
+    header.draw({ topic: "trip", online: true, badgeShown: true });
+    bubble.draw({ topic: "trip", shown: CONVERSATIONS.trip.question.length });
+    reply.draw({ topic: "trip", shown: Math.round(CONVERSATIONS.trip.answer.length * HERO_ANSWER_SHOWN), writing: true });
     composer.draw({ attachment: false, draft: "" });
     const plateLayer = { canvas: plate.canvas, width: PLATE_WIDTH, depth: PLATE_DEPTH, x: 0, z: 0, top: PLATE_HEIGHT };
     return [
@@ -205,7 +255,7 @@ export function createAppWindow(scene: THREE.Scene) {
   }
 
   function update(p: number) {
-    const early = p < 0.2;
+    const early = p < 0.1471;
     const plateOpacity = early ? 1 : progress(p, ...T.plateIn);
     const collapse = easeInOut(progress(p, ...T.collapse));
     const explode = easeInOut(progress(p, ...T.explode));
@@ -214,28 +264,22 @@ export function createAppWindow(scene: THREE.Scene) {
     group.visible = (early ? p < T.dissolve[0] : plateOpacity > 0) && collapse < 1;
     setOpacity(plate.mesh.material, plateOpacity * handedOff);
     group.scale.setScalar(lerp(1, 0.22, collapse));
-    group.position.y = early ? liftY(p) : lerp(0, 2.2, collapse);
+    group.position.y = early ? 0 : lerp(0, 2.2, collapse);
     group.rotation.y = collapse * 0.6;
 
-    const files = p >= T.ask2;
-    const online = p < T.click;
-    const firstStream = progress(p, ...T.stream1);
-    const secondStream = progress(p, ...T.stream2);
-    sidebar.draw({ files, online });
-    header.draw({ files, online });
-    bubble.draw({ files });
-    reply.draw(
-      files
-        ? { files, shown: Math.round(secondStream * SECOND_ANSWER.length), writing: p >= T.stream2[0] && secondStream < 1 }
-        : {
-            files,
-            shown: Math.round((early ? HERO_ANSWER_SHOWN : firstStream) * FIRST_ANSWER.length),
-            writing: early || (p >= T.stream1[0] && firstStream < 1),
-          },
-    );
-    const attachment = p >= T.pdfSlot[1] && !files;
-    const typed = progress(p, T.pdfSlot[1], T.ask2);
-    composer.draw({ attachment, draft: attachment ? SECOND_QUESTION.slice(0, Math.round(typed * SECOND_QUESTION.length)) : "" });
+    const topic = topicAt(p);
+    const online = p < T.click || p >= T.agentAsk;
+    const { question, answer } = CONVERSATIONS[topic];
+    const run = progress(p, ...RUNS[topic]);
+    sidebar.draw({ topic, online });
+    header.draw({ topic, online, badgeShown: topic !== "web" || p >= T.sourcesSlot[0] });
+    bubble.draw({ topic, shown: question.length });
+    reply.draw({
+      topic,
+      shown: Math.round((early ? HERO_ANSWER_SHOWN : run) * answer.length),
+      writing: early || (p >= RUNS[topic][0] && run < 1),
+    });
+    composer.draw(composerAt(p));
 
     panels.forEach((slab, k) => {
       const shown = early ? 1 : easeOut(progress(p, T.build[0] + k * 0.011, T.build[0] + k * 0.011 + 0.035));
