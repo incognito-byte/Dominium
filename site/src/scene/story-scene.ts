@@ -64,10 +64,17 @@ export function createStoryScene(canvas: HTMLCanvasElement, reducedMotion: boole
   }
 
   const viewShift = createViewShift({ canvas, scene, camera, header: document.querySelector("header"), footer: document.querySelector(".foot"), poseScene });
+  // Mobile browsers fire "resize" while the toolbar slides in/out during fast scrolls. The canvas is
+  // sized in lvh so its box doesn't change then; re-framing mid-scroll would read transient DOM rects
+  // and make the zoom jump. Only re-measure when the canvas size really changes.
+  let measuredSize = "";
   const resize = () => {
     stage.resize();
+    const size = `${canvas.clientWidth}x${canvas.clientHeight}`;
+    if (size === measuredSize) return;
+    measuredSize = size;
     framing.aspect = camera.aspect;
-    if (hero) framing.heroTextTop = hero.getBoundingClientRect().top / canvas.clientHeight;
+    if (hero) framing.heroTextTop = (hero.getBoundingClientRect().top - canvas.getBoundingClientRect().top) / canvas.clientHeight;
     viewShift.measure();
   };
   resize();

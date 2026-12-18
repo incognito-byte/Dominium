@@ -104,14 +104,15 @@ export function createViewShift({ canvas, scene, camera, header, footer, poseSce
   const chapters = [...document.querySelectorAll<HTMLElement>(".t[data-range]")];
   let stops: Stop[] = [];
 
-  function chapterStop(section: HTMLElement, headerBottom: number, footerTop: number, width: number, height: number): Stop {
+  function chapterStop(section: HTMLElement, origin: DOMRect, headerBottom: number, footerTop: number, width: number, height: number): Stop {
     const [start, end] = chapterRange(section);
     const subject = emptyRect();
     for (let i = 0; i < SAMPLES_PER_CHAPTER; i++) {
       poseScene(lerp(start, end, i / (SAMPLES_PER_CHAPTER - 1)), 0);
       addVisibleScene(subject, scene, camera, width, height);
     }
-    const free = freeAreaBeside(section.getBoundingClientRect(), headerBottom, footerTop, width, height);
+    const text = section.getBoundingClientRect();
+    const free = freeAreaBeside(new DOMRect(text.x - origin.x, text.y - origin.y, text.width, text.height), headerBottom, footerTop, width, height);
     return { p: (start + end) / 2, view: fit(subject, free) };
   }
 
@@ -119,10 +120,12 @@ export function createViewShift({ canvas, scene, camera, header, footer, poseSce
     camera.clearViewOffset();
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
-    const headerBottom = header?.getBoundingClientRect().bottom ?? 0;
-    const footerTop = footer?.getBoundingClientRect().top ?? height;
+    // Measure relative to the canvas, not the viewport, so a shifting visual viewport can't skew the fit.
+    const origin = canvas.getBoundingClientRect();
+    const headerBottom = header ? header.getBoundingClientRect().bottom - origin.top : 0;
+    const footerTop = footer ? footer.getBoundingClientRect().top - origin.top : height;
     stops = chapters
-      .map((section) => chapterStop(section, headerBottom, footerTop, width, height))
+      .map((section) => chapterStop(section, origin, headerBottom, footerTop, width, height))
       .sort((a, b) => a.p - b.p);
   }
 
