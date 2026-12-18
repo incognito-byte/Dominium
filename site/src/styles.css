@@ -452,7 +452,4 @@ nav a[aria-current="true"] {
   .hero .cta [data-download-note] {
     display: none;
   }
-  .t.hero h1 {
-    font-size: clamp(36px, calc((100vw - 32px) / 7.6), 72px);
-  }
 }

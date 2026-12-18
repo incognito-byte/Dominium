@@ -11,7 +11,7 @@ const BLEED_WIDTH = 2.4;
 const BLEED_MARGIN = 0;
 const BLEED_GAP = 12;
 const BLEED_FILL = 1.5;
-const LEAD_BLEED_FILL = 1.1;
+const LEAD_BLEED_FILL = 0.95;
 
 interface View {
   x: number;
