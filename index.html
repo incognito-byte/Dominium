@@ -14,10 +14,10 @@
     <noscript>
       <style>#gl,.scroller,.call,.steps,.no-webgl-note{display:none}html .hud{pointer-events:auto;height:auto;position:static}html header{position:static}html main{padding:48px var(--gutter) 96px;gap:88px;display:grid}html .t{opacity:1;width:min(100%,760px);position:static;transform:none}html .foot{padding:0 var(--gutter) 32px;position:static}</style>
     </noscript>
-    <script type="module" crossorigin src="./assets/main-CYN1spU9.js"></script>
+    <script type="module" crossorigin src="./assets/main-XCA7-vt6.js"></script>
     <link rel="modulepreload" crossorigin href="./assets/latin-700-CKnutLYo.js">
     <link rel="stylesheet" crossorigin href="./assets/latin-700-DWelgBuw.css">
-    <link rel="stylesheet" crossorigin href="./assets/main-HseAFtAf.css">
+    <link rel="stylesheet" crossorigin href="./assets/main-CR0_ZZB2.css">
   </head>
   <body>
     <canvas id="gl" aria-hidden="true"></canvas>
@@ -28,15 +28,16 @@
       <header>
         <a class="logo" href="#top"><svg class="mark" viewBox="20 20 88 88" aria-hidden="true"><path d="M20 96V38Q20 22 36 22H64V46H44V96Z"/><path d="M60 108V68H84V20H108V92Q108 108 92 108Z"/></svg>Dominium</a>
         <nav>
-          <a href="#how" data-go="0.16">How it works</a>
-          <a href="#private" data-go="0.5">Privacy</a>
-          <a href="#offline" data-go="0.624">Offline</a>
+          <a href="#how" data-go="0.1176">How it works</a>
+          <a href="#private" data-go="0.3676">Privacy</a>
+          <a href="#offline" data-go="0.4588">Offline</a>
+          <a href="#agents" data-go="0.546">Agents</a>
           <a class="dl" href="#get" data-go="1">Download</a>
         </nav>
       </header>
 
       <main>
-        <section class="t hero" data-range="0,0.045">
+        <section class="t hero" data-range="0,0.0331">
           <h1>Your own AI, on your own computer.</h1>
           <p>
             A desktop app for chatting, writing and working with your files. The AI model runs on your Mac or PC, not in
@@ -48,35 +49,43 @@
           </div>
           <span class="meta" data-reveal>Free during pre-release. Available in the USA and Canada, except Quebec.</span>
         </section>
-        <section class="t" data-range="0.05,0.095">
+        <section class="t" data-range="0.0368,0.0699">
           <h2>Most AI apps are a window to a data center.</h2>
           <p>Your question travels to someone else's computer, and the answer travels back.</p>
         </section>
-        <section class="t" id="how" data-range="0.108,0.27">
+        <section class="t" id="how" data-range="0.0794,0.1985">
           <h2>Download the AI once.</h2>
           <p>
             Dominium checks your computer's memory and picks a model that fits.
           </p>
         </section>
-        <section class="t" data-range="0.29,0.45">
+        <section class="t" data-range="0.2132,0.3309">
           <h2>Then it's just an app.</h2>
-          <p>Chat, draft, plan a trip or search the web, like any AI app. The difference: your Mac or PC writes every answer.</p>
+          <p>Chat, draft, plan a trip or search the web, like any AI app.</p>
         </section>
-        <section class="t" id="private" data-range="0.46,0.545">
+        <section class="t" id="private" data-range="0.3382,0.4007">
           <h2>Your chats live on your disk.</h2>
           <p>
             No account, no tracking, and no AI company reading along.
           </p>
         </section>
-        <section class="t" id="offline" data-range="0.558,0.704">
-          <h2>Go offline. It keeps writing.</h2>
-          <p>No signal, no spinner. Every word comes from the model you downloaded.</p>
+        <section class="t" id="offline" data-range="0.4103,0.5176">
+          <h2>No internet? It keeps working.</h2>
+          <p>No signal, no spinner. Chats and agents keep running on the model you downloaded.</p>
         </section>
-        <section class="t" data-range="0.716,0.883">
-          <h2>Ask about the lease before you sign.</h2>
-          <p>Add a PDF, an image or a whole folder. Dominium works through it without uploading it, and answers from what's inside.</p>
+        <section class="t" id="agents" data-range="0.5265,0.6515">
+          <h2>Hand it a job. Do something else.</h2>
+          <p>Give an agent its own instructions and a task. It works through it step by step, in the background.</p>
         </section>
-        <section class="t" id="get" data-range="0.917,1.01">
+        <section class="t" data-range="0.6588,0.7816">
+          <h2>Ask about your own files.</h2>
+          <p>Add a PDF, an image or a whole folder. Dominium builds a search index on your disk and answers from what's inside.</p>
+        </section>
+        <section class="t" data-range="0.789,0.914">
+          <h2>Fresh answers from the web.</h2>
+          <p>When a question needs today's facts, the model searches the web for you. You can turn this off anytime.</p>
+        </section>
+        <section class="t" id="get" data-range="0.939,1.0074">
           <h2>Own your AI.</h2>
           <p>For macOS and Windows. No account to create.</p>
           <div class="cta" data-download-cta data-reveal>
@@ -91,7 +100,9 @@
       <div class="call" id="k-disk" aria-hidden="true"><i></i><b>Everyday model · saved</b></div>
       <div class="call" id="k-wifi" aria-hidden="true"><i></i><b>Wi-Fi off</b></div>
       <div class="call" id="k-stream" aria-hidden="true"><i></i><b>Writing · 0 words</b></div>
+      <div class="call" id="k-agent" aria-hidden="true"><i></i><b>Agent · step 0 of 4</b></div>
       <div class="call" id="k-files" aria-hidden="true"><i></i><b>Lease agreement · reading</b></div>
+      <div class="call" id="k-web" aria-hidden="true"><i></i><b>Web search · 3 sources</b></div>
 
       <footer class="foot">
         <nav class="steps" id="steps" aria-label="Chapters"></nav>
