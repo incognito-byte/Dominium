@@ -89,16 +89,34 @@ function roundedShape(width: number, depth: number, radius: number) {
   return shape;
 }
 
+const SQUIRCLE_EXPONENT = 5;
+const SQUIRCLE_POINTS = 128;
+
+export function squircleShape(width: number, depth: number) {
+  const shape = new THREE.Shape();
+  const curve = (value: number) => Math.sign(value) * Math.abs(value) ** (2 / SQUIRCLE_EXPONENT);
+  for (let i = 0; i < SQUIRCLE_POINTS; i++) {
+    const angle = (i / SQUIRCLE_POINTS) * Math.PI * 2;
+    const x = (width / 2) * curve(Math.cos(angle));
+    const y = (depth / 2) * curve(Math.sin(angle));
+    if (i === 0) shape.moveTo(x, y);
+    else shape.lineTo(x, y);
+  }
+  shape.closePath();
+  return shape;
+}
+
 export function createSlab<S>(
   width: number,
   depth: number,
   height: number,
-  radius: number,
+  corner: number | THREE.Shape,
   paint: Paint<S>,
   basePixelsPerUnit = 230,
 ): Slab<S> {
   const pixelsPerUnit = basePixelsPerUnit * QUALITY.texelScale;
-  const geometry = new THREE.ExtrudeGeometry(roundedShape(width, depth, radius), {
+  const outline = typeof corner === "number" ? roundedShape(width, depth, corner) : corner;
+  const geometry = new THREE.ExtrudeGeometry(outline, {
     depth: height,
     bevelEnabled: false,
     curveSegments: 8,

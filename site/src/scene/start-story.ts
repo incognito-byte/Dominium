@@ -41,12 +41,12 @@ function tryCreateScene(canvas: HTMLCanvasElement, reducedMotion: boolean): Stor
 
 export async function startStory() {
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const text = createStoryText(document.getElementById("steps")!);
+  const text = createStoryText(document.getElementById("steps")!, document.querySelector(".foot"));
   wireJumpLinks(reducedMotion);
 
   await loadCanvasFonts();
   const scene = tryCreateScene(document.getElementById("gl") as HTMLCanvasElement, reducedMotion);
-  const callouts = scene ? createCallouts(scene.camera, scene.wifiCard, scene.canvas) : undefined;
+  const callouts = scene ? createCallouts(scene.camera, scene.wifiCard, scene.agentWorker, scene.webFetcher, scene.canvas) : undefined;
   if (scene) addEventListener("resize", scene.resize);
 
   const pointer = { x: 0, y: 0 };

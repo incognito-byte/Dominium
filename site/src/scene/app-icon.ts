@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { createSlab, drawMark, setOpacity } from "./canvas-slab";
+import { createSlab, drawMark, setOpacity, squircleShape } from "./canvas-slab";
 import { TIMELINE as T, easeInOut, lerp, progress } from "../story/timeline";
 
 export function createAppIcon(scene: THREE.Scene, reducedMotion: boolean) {
@@ -7,7 +7,7 @@ export function createAppIcon(scene: THREE.Scene, reducedMotion: boolean) {
     2.6,
     2.6,
     0.5,
-    0.62,
+    squircleShape(2.6, 2.6),
     (c, width, depth) => {
       c.fillStyle = "#f2f0ea";
       c.fillRect(0, 0, width, depth);
