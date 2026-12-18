@@ -13,8 +13,8 @@ const PULL_BACK = 1.45;
 const PULL_BACK_RANGE = [0.2426, 0.939] as const;
 
 const KEYFRAMES: Shot[] = [
-  { p: 0, position: [5.6, 9.6, 12], look: [-0.45, 0.1, 0.4] },
-  { p: 0.0184, position: [5.6, 9.6, 12], look: [-0.45, 0.1, 0.4] },
+  { p: 0, position: [0.1, 13.3, 4.9], look: [0, 0.1, 0.4] },
+  { p: 0.0184, position: [0.1, 13.3, 4.9], look: [0, 0.1, 0.4] },
   { p: 0.045, position: [4.8, 10.5, 15.5], look: [0, 3.4, 0.2] },
   { p: 0.0735, position: [4.5, 8.2, 15.5], look: [0, 2.8, 0.2] },
   { p: 0.1471, position: [6.5, 5.8, 11], look: [0, 1.3, 0] },
@@ -48,7 +48,7 @@ const inPullBackRange = (p: number) => p >= PULL_BACK_RANGE[0] && p <= PULL_BACK
 
 export const SHOTS = pulledBack((p) => (inPullBackRange(p) ? PULL_BACK : 1));
 
-const PORTRAIT_HERO_PULL_BACK = 1.15;
+const PORTRAIT_HERO_PULL_BACK = 0.84;
 const PORTRAIT_PULL_BACK = 1.3;
 const PORTRAIT_HERO_END = 0.0221;
 
