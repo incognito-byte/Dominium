@@ -10,7 +10,7 @@ interface Shot {
 }
 
 const PULL_BACK = 1.45;
-const PULL_BACK_RANGE = [0.33, 0.9] as const;
+const PULL_BACK_RANGE = [0.33, 0.917] as const;
 
 const KEYFRAMES: Shot[] = [
   { p: 0, position: [5.6, 9.6, 12], look: [-0.45, 0.1, 0.4] },
@@ -20,14 +20,16 @@ const KEYFRAMES: Shot[] = [
   { p: 0.2, position: [6.5, 5.8, 11], look: [0, 1.3, 0] },
   { p: 0.28, position: [7, 7.2, 10], look: [0, 1, 0] },
   { p: 0.37, position: [6.5, 10, 9.5], look: [0.2, 0.2, 0] },
-  { p: 0.46, position: [5.5, 9.5, 9.5], look: [0.6, 0.3, 0.2] },
-  { p: 0.5, position: [5.5, 7, 9], look: [1.2, 1, -2.2] },
-  { p: 0.59, position: [5.2, 6.8, 8.7], look: [1.2, 1, -2.2] },
-  { p: 0.645, position: [5.5, 9.5, 9.5], look: [0.8, 0.3, 0.2] },
-  { p: 0.7, position: [-5, 8.5, 9.5], look: [-0.4, 0.6, 0.4] },
-  { p: 0.835, position: [-3, 10, 8.5], look: [0.4, 0.3, 0.3] },
-  { p: 0.9, position: [5, 11, 11], look: [0, 2, 0] },
-  { p: 0.96, position: [1, 4, 13], look: [0, 2.2, 0] },
+  { p: 0.475, position: [6.6, 6.4, 10.6], look: [-0.3, 0.7, 0] },
+  { p: 0.525, position: [6.2, 6.8, 11], look: [-0.3, 0.7, 0] },
+  { p: 0.549, position: [5.5, 9.5, 9.5], look: [0.6, 0.3, 0.2] },
+  { p: 0.583, position: [4.6, 7.4, 10], look: [-0.4, 1, -2] },
+  { p: 0.658, position: [4.3, 7.2, 9.7], look: [-0.4, 1, -2] },
+  { p: 0.704, position: [5.5, 9.5, 9.5], look: [0.8, 0.3, 0.2] },
+  { p: 0.75, position: [-5, 8.5, 9.5], look: [-0.4, 0.6, 0.4] },
+  { p: 0.862, position: [-3, 10, 8.5], look: [0.4, 0.3, 0.3] },
+  { p: 0.917, position: [5, 11, 11], look: [0, 2, 0] },
+  { p: 0.967, position: [1, 4, 13], look: [0, 2.2, 0] },
   { p: 1, position: [0, 2.6, 12], look: [0, 2.3, 0] },
 ];
 

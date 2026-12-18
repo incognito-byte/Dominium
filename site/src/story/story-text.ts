@@ -7,7 +7,31 @@ interface Section {
   words: HTMLElement[];
   body: HTMLElement | null;
   extras: HTMLElement[];
+  links: HTMLElement[];
+  step: HTMLButtonElement;
   bar: HTMLElement;
+}
+
+const SETTLED_SHARE = 0.32;
+
+function chapterName(element: HTMLElement) {
+  return element.querySelector("h1, h2")?.textContent?.trim() ?? "";
+}
+
+function stepTarget(start: number, end: number) {
+  return start === 0 ? 0 : start + (Math.min(end, 1) - start) * SETTLED_SHARE;
+}
+
+function createStep(name: string, start: number, end: number) {
+  const step = document.createElement("button");
+  step.type = "button";
+  step.setAttribute("aria-label", name);
+  step.dataset.go = String(stepTarget(start, end));
+  const track = document.createElement("span");
+  const bar = document.createElement("b");
+  track.append(bar);
+  step.append(track);
+  return { step, bar };
 }
 
 function splitIntoWords(heading: HTMLElement) {
@@ -24,12 +48,10 @@ function splitIntoWords(heading: HTMLElement) {
 
 export function createStoryText(progressBar: HTMLElement) {
   const sections: Section[] = [...document.querySelectorAll<HTMLElement>("[data-range]")].map((element) => {
-    element.querySelectorAll<HTMLElement>("h1, h2").forEach(splitIntoWords);
     const [start, end] = (element.dataset.range ?? "0,1").split(",").map(Number);
-    const step = document.createElement("span");
-    const bar = document.createElement("b");
-    step.append(bar);
+    const { step, bar } = createStep(chapterName(element), start, end);
     progressBar.append(step);
+    element.querySelectorAll<HTMLElement>("h1, h2").forEach(splitIntoWords);
     return {
       element,
       start,
@@ -37,20 +59,39 @@ export function createStoryText(progressBar: HTMLElement) {
       words: [...element.querySelectorAll<HTMLElement>(".w")],
       body: element.querySelector("p"),
       extras: [...element.querySelectorAll<HTMLElement>("[data-reveal]")],
+      links: [...element.querySelectorAll<HTMLElement>("a, button")],
+      step,
       bar,
     };
   });
 
+  const chapterLinks = [...document.querySelectorAll<HTMLAnchorElement>("header nav a[href^='#']:not(.dl)")].flatMap((link) => {
+    const section = sections.find((candidate) => `#${candidate.element.id}` === link.hash);
+    return section ? [{ link, section }] : [];
+  });
+
+  function markCurrentChapter(p: number) {
+    chapterLinks.forEach(({ link, section }) => {
+      const current = p >= section.start && p < section.end;
+      if (current) link.setAttribute("aria-current", "true");
+      else link.removeAttribute("aria-current");
+    });
+  }
+
   function update(p: number) {
+    markCurrentChapter(p);
     for (const section of sections) {
       const length = section.end - section.start;
       const entering = section.start === 0 ? 1 : progress(p, section.start - 0.012, section.start + length * 0.32);
       const leaving = section.end > 1 ? 0 : progress(p, section.end - 0.025, section.end);
       const visible = entering > 0 && leaving < 1;
       const style = section.element.style;
+      const usable = visible && leaving < 0.5;
       style.opacity = visible ? String(1 - leaving) : "0";
-      style.visibility = visible ? "visible" : "hidden";
-      style.pointerEvents = visible && leaving < 0.5 ? "auto" : "none";
+      style.pointerEvents = usable ? "auto" : "none";
+      section.links.forEach((link) => (link.tabIndex = usable ? 0 : -1));
+      if (p >= section.start && p < section.end) section.step.setAttribute("aria-current", "step");
+      else section.step.removeAttribute("aria-current");
 
       const count = section.words.length;
       section.words.forEach((word, i) => {

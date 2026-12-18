@@ -31,6 +31,7 @@ function addGround(scene: THREE.Scene) {
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.ShadowMaterial({ opacity: 0.2 }));
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
+  ground.userData.backdrop = true;
   scene.add(ground);
 
   const canvas = document.createElement("canvas");
@@ -53,6 +54,7 @@ function addGround(scene: THREE.Scene) {
   );
   windowLight.rotation.x = -Math.PI / 2;
   windowLight.position.set(2, 0.002, 0);
+  windowLight.userData.backdrop = true;
   scene.add(windowLight);
 }
 
