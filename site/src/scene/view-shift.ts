@@ -97,10 +97,10 @@ function fit(subject: Rect, free: Rect): View {
   return { x: subjectX - (free.left + freeWidth / 2) / zoom, y: subjectY - (free.top + freeHeight / 2) / zoom, zoom };
 }
 
-function fitBleeding(subject: Rect, free: Rect, heightFill = BLEED_FILL): View {
+function fitBleeding(subject: Rect, free: Rect, heightFill = BLEED_FILL, bleedWidth = BLEED_WIDTH): View {
   const freeHeight = free.bottom - free.top;
   const zoom = Math.min(
-    (BLEED_WIDTH * (free.right - free.left)) / (subject.right - subject.left),
+    (bleedWidth * (free.right - free.left)) / (subject.right - subject.left),
     (freeHeight * heightFill) / (subject.bottom - subject.top),
   );
   return { x: subject.left - BLEED_MARGIN / zoom, y: subject.bottom - (free.bottom - BLEED_GAP) / zoom, zoom };
@@ -138,7 +138,7 @@ export function createViewShift({ canvas, scene, camera, header, footer, poseSce
   const chapters = [...document.querySelectorAll<HTMLElement>(".t[data-range]")];
   let stops: Stop[] = [];
 
-  function viewFor(section: HTMLElement, [start, end]: readonly [number, number], fill: string | undefined, above: number, bleeds: boolean, heightFill: number | undefined, origin: DOMRect, headerBottom: number, footerTop: number, width: number, height: number): View {
+  function viewFor(section: HTMLElement, [start, end]: readonly [number, number], fill: string | undefined, above: number, bleeds: boolean, heightFill: number | undefined, origin: DOMRect, headerBottom: number, footerTop: number, width: number, height: number, bleedWidth?: number): View {
     const subject = emptyRect();
     for (let i = 0; i < SAMPLES_PER_CHAPTER; i++) {
       poseScene(lerp(start, end, i / (SAMPLES_PER_CHAPTER - 1)), 0);
@@ -147,7 +147,7 @@ export function createViewShift({ canvas, scene, camera, header, footer, poseSce
     const text = section.getBoundingClientRect();
     const free = freeAreaBeside(new DOMRect(text.x - origin.x, text.y - origin.y, text.width, text.height), headerBottom, footerTop, width, height);
     const portrait = width < height;
-    if (portrait && bleeds) return fitBleeding(subject, free, heightFill);
+    if (portrait && bleeds) return fitBleeding(subject, free, heightFill, bleedWidth);
     if (portrait && fill) return fitFilling(subject, free, Number(fill), above);
     return fit(subject, free);
   }
@@ -157,8 +157,8 @@ export function createViewShift({ canvas, scene, camera, header, footer, poseSce
     const portrait = width < height;
     const midpoint = (chapterStart + chapterEnd) / 2;
     if (!portrait) return [{ p: midpoint, view: viewFor(section, fitRange(section), undefined, 0, false, undefined, origin, headerBottom, footerTop, width, height) }];
-    const { phoneFit, above, stop, hold, bleed, fill, leadFit, leadStop, leadHold, leadFill, leadBleed } = section.dataset;
-    const main = viewFor(section, phoneFit ? (phoneFit.split(",").map(Number) as [number, number]) : fitRange(section), fill, Number(above ?? 0), bleed !== undefined, undefined, origin, headerBottom, footerTop, width, height);
+    const { phoneFit, above, stop, hold, bleed, bleedWidth, fill, leadFit, leadStop, leadHold, leadFill, leadBleed } = section.dataset;
+    const main = viewFor(section, phoneFit ? (phoneFit.split(",").map(Number) as [number, number]) : fitRange(section), fill, Number(above ?? 0), bleed !== undefined, undefined, origin, headerBottom, footerTop, width, height, bleedWidth ? Number(bleedWidth) : undefined);
     const stops: Stop[] = [{ p: stop ? Number(stop) : midpoint, view: main }];
     if (hold) stops.push({ p: Number(hold), view: main });
     if (leadFit && leadStop) {
