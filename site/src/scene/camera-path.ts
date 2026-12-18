@@ -13,7 +13,7 @@ const PULL_BACK = 1.45;
 const PULL_BACK_RANGE = [0.2426, 0.939] as const;
 
 const KEYFRAMES: Shot[] = [
-  { p: 0, position: [0.05, 9.2, 3.3], look: [0, 0.1, 0.4] },
+  { p: 0, position: [1.5, 9, 3.8], look: [0, 0.1, 0.4] },
   { p: 0.0184, position: [0.1, 13.3, 4.9], look: [0, 0.1, 0.4] },
   { p: 0.045, position: [4.8, 10.5, 15.5], look: [0, 3.4, 0.2] },
   { p: 0.0735, position: [4.5, 8.2, 15.5], look: [0, 2.8, 0.2] },
@@ -55,7 +55,7 @@ const PORTRAIT_HERO_PULL_BACK = 0.84;
 const PORTRAIT_PULL_BACK = 1.3;
 const PORTRAIT_HERO_END = 0.0221;
 
-const PORTRAIT_OPENING_PULL_BACK = 1.12;
+const PORTRAIT_OPENING_PULL_BACK = 1.05;
 
 const PORTRAIT_KEYFRAMES = KEYFRAMES.map((shot) => (PORTRAIT_WEB_SHOT_AT.includes(shot.p) ? { ...shot, ...PORTRAIT_WEB_SHOT } : shot));
 
