@@ -3,7 +3,7 @@ import { COLORS, FONT, roundRect } from "./canvas-slab";
 import { TIMELINE as T, easeInOut, easeOut, lerp, progress } from "../story/timeline";
 import { PLATE_HEIGHT } from "./app-window";
 
-const ATTACHMENT_SLOT = new THREE.Vector3(-1.1, PLATE_HEIGHT + 0.36, 2.02);
+export const ATTACHMENT_SLOT = new THREE.Vector3(-1.1, PLATE_HEIGHT + 0.36, 2.02);
 
 function createPageTexture() {
   const canvas = document.createElement("canvas");

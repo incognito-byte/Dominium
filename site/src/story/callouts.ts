@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import { PLATE_DEPTH, PLATE_HEIGHT, PLATE_WIDTH } from "../scene/app-window";
 import { AGENT_STEP_COUNT, agentStepAt } from "../scene/agent-worker";
+import { PORTRAIT } from "../scene/camera-path";
+import { ATTACHMENT_SLOT } from "../scene/documents";
 import { SOURCE_COUNT, sourcesFound } from "../scene/web-fetch";
 import { FIRST_ANSWER } from "./sample-chat";
 import { TIMELINE as T, clamp, fadeWindow, progress } from "./timeline";
@@ -8,8 +10,8 @@ import { TIMELINE as T, clamp, fadeWindow, progress } from "./timeline";
 const DOT_SIZE = 10;
 const EDGE = 8;
 const MODEL_LABEL = new THREE.Vector3(-1.5, 2.05, -1);
-const PLATE_BACK_CORNER = new THREE.Vector3(PLATE_WIDTH / 2 - 0.15, PLATE_HEIGHT, -PLATE_DEPTH / 2 + 0.15);
 const WIFI_CARD_CORNER = new THREE.Vector3(-1.2, 0.08, -0.53);
+const PLATE_BACK_CORNER = new THREE.Vector3(PLATE_WIDTH / 2 - 0.15, PLATE_HEIGHT, -PLATE_DEPTH / 2 + 0.15);
 const STREAM_LABEL = new THREE.Vector3(2.8, PLATE_HEIGHT + 0.3, 1.5);
 const ABOVE_WORKER = new THREE.Vector3(0, 0.9, 0);
 
@@ -107,7 +109,8 @@ export function createCallouts(camera: THREE.Camera, wifiCard: THREE.Object3D, a
     agent.label.textContent = `Agent · step ${Math.min(agentStepAt(p), AGENT_STEP_COUNT)} of ${AGENT_STEP_COUNT}`;
     workerPoint.copy(agentWorker.position).add(ABOVE_WORKER);
     place(agent, fadeWindow(p, T.agentRun[0] + 0.003, T.agentRun[1]), workerPoint);
-    place(files, fadeWindow(p, 0.7235, 0.7662), PLATE_BACK_CORNER, true);
+    if ((camera as THREE.PerspectiveCamera).aspect < PORTRAIT) place(files, fadeWindow(p, 0.7235, 0.7662), ATTACHMENT_SLOT);
+    else place(files, fadeWindow(p, 0.7235, 0.7662), PLATE_BACK_CORNER, true);
     const found = sourcesFound(p);
     web.label.textContent = found === 0 ? "Searching the web" : `Found ${found} of ${SOURCE_COUNT} sources`;
     fetcherPoint.copy(webFetcher.position).add(ABOVE_WORKER);

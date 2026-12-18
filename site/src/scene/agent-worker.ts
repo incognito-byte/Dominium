@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { COLORS, createSlab, drawText, fillCard, fillDot, setOpacity, type Slab } from "./canvas-slab";
-import { PLATE_HEIGHT } from "./app-window";
+import { PLATE_HEIGHT, surfaceHeightAt } from "./app-window";
 import { HOPPER_SIZE, createHopper } from "./hopper";
 import { TIMELINE as T, easeInOut, easeOut, lerp, progress } from "../story/timeline";
 
@@ -73,7 +73,7 @@ export function createAgentWorker(scene: THREE.Scene) {
     return tile;
   });
 
-  const { mesh: worker, hopAlong, emerge, rest } = createHopper(scene, WORKER_COLOR);
+  const { mesh: worker, hopAlong, emerge, rest } = createHopper(scene, WORKER_COLOR, surfaceHeightAt);
 
   const stops = [HOME, ...STEPS.map((_, i) => new THREE.Vector3(tileX(i), 0.1 + HOPPER_SIZE / 2, TILE_ROW_Z)), HOME];
   function placeWorker(p: number, time: number) {

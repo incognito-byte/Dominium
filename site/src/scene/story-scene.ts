@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { createAgentWorker } from "./agent-worker";
 import { createAppIcon } from "./app-icon";
 import { PLATE_DEPTH, PLATE_HEIGHT, PLATE_WIDTH, createAppWindow } from "./app-window";
-import { cameraPose } from "./camera-path";
+import { PORTRAIT, cameraPose } from "./camera-path";
 import { createDocuments } from "./documents";
 import { createParticles } from "./particles";
 import { createGlassCase } from "./glass-case";
@@ -36,7 +36,7 @@ export function createStoryScene(canvas: HTMLCanvasElement, reducedMotion: boole
   const wifi = createWifi(scene);
   const agent = createAgentWorker(scene);
   const documents = createDocuments(scene);
-  const webFetch = createWebFetch(scene);
+  const webFetch = createWebFetch(scene, () => framing.aspect < PORTRAIT);
   const icon = createAppIcon(scene, reducedMotion);
 
   icon.draw();

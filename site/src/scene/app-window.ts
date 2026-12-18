@@ -219,6 +219,24 @@ function composerAt(p: number): ComposerState {
   };
 }
 
+const PANEL_THICKNESS = 0.06;
+type PanelSpec = [x: number, z: number, width: number, depth: number, lift: number];
+const SIDEBAR: PanelSpec = [-3.05, 0.12, 1.95, 4.75, 0.02];
+const HEADER: PanelSpec = [0.95, -2.12, 5.75, 0.55, 0.02];
+const BUBBLE: PanelSpec = [2.15, -1.35, 3.4, 0.55, 0.2];
+const REPLY: PanelSpec = [0.95, 0.28, 5.75, 2.6, 0.12];
+const COMPOSER: PanelSpec = [0.95, 2.02, 5.75, 0.7, 0.28];
+const PANEL_SPECS = [SIDEBAR, HEADER, BUBBLE, REPLY, COMPOSER];
+
+export function surfaceHeightAt(x: number, z: number) {
+  const onPlate = Math.abs(x) <= PLATE_WIDTH / 2 && Math.abs(z) <= PLATE_DEPTH / 2;
+  return PANEL_SPECS.reduce(
+    (top, [px, pz, width, depth, lift]) =>
+      Math.abs(x - px) <= width / 2 && Math.abs(z - pz) <= depth / 2 ? Math.max(top, PLATE_HEIGHT + lift + PANEL_THICKNESS) : top,
+    onPlate ? PLATE_HEIGHT : 0,
+  );
+}
+
 export function createAppWindow(scene: THREE.Scene) {
   const group = new THREE.Group();
   scene.add(group);
@@ -234,11 +252,11 @@ export function createAppWindow(scene: THREE.Scene) {
     panels.push(result as unknown as Panel<never>);
     return result;
   }
-  const sidebar = panel(-3.05, 0.12, 1.95, 4.75, 0.02, paintSidebar);
-  const header = panel(0.95, -2.12, 5.75, 0.55, 0.02, paintHeader);
-  const bubble = panel(2.15, -1.35, 3.4, 0.55, 0.2, paintBubble);
-  const reply = panel(0.95, 0.28, 5.75, 2.6, 0.12, paintReply, 240);
-  const composer = panel(0.95, 2.02, 5.75, 0.7, 0.28, paintComposer);
+  const sidebar = panel(...SIDEBAR, paintSidebar);
+  const header = panel(...HEADER, paintHeader);
+  const bubble = panel(...BUBBLE, paintBubble);
+  const reply = panel(...REPLY, paintReply, 240);
+  const composer = panel(...COMPOSER, paintComposer);
 
   function drawHero(): SurfaceLayer[] {
     plate.draw({});

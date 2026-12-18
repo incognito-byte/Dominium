@@ -390,6 +390,17 @@ nav a[aria-current="true"] {
   }
 }
 
+@media (max-width: 820px) and (orientation: portrait) {
+  .t h2 {
+    font-size: clamp(36px, calc((100vw - 32px) / 7.9), 76px);
+    margin-bottom: 14px;
+  }
+  .t h1 {
+    font-size: clamp(40px, calc((100vw - 32px) / 6.3), 120px);
+    margin-bottom: 14px;
+  }
+}
+
 @media (max-height: 500px) and (orientation: landscape) {
   /* Phones held sideways: text centred on the left, scene on the right, footer on one row. */
   .t {
