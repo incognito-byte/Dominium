@@ -1,6 +1,7 @@
 import { createFrameBudget } from "./frame-budget";
 import { createStoryScene, type StoryScene } from "./story-scene";
 import { createCallouts } from "../story/callouts";
+import { trackStoryLayout, type StoryLayout } from "../story/layout";
 import { createStoryText } from "../story/story-text";
 import { clamp } from "../story/timeline";
 
@@ -30,9 +31,9 @@ async function loadCanvasFonts() {
   await Promise.all([400, 500, 600, 700].map((weight) => document.fonts.load(`${weight} 16px "Inter Tight"`)));
 }
 
-function tryCreateScene(canvas: HTMLCanvasElement, reducedMotion: boolean): StoryScene | undefined {
+function tryCreateScene(canvas: HTMLCanvasElement, reducedMotion: boolean, currentLayout: () => StoryLayout): StoryScene | undefined {
   try {
-    return createStoryScene(canvas, reducedMotion);
+    return createStoryScene(canvas, reducedMotion, currentLayout);
   } catch {
     document.body.classList.add("no-webgl");
     return undefined;
@@ -41,12 +42,14 @@ function tryCreateScene(canvas: HTMLCanvasElement, reducedMotion: boolean): Stor
 
 export async function startStory() {
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const canvas = document.getElementById("gl") as HTMLCanvasElement;
+  const currentLayout = trackStoryLayout(canvas);
   const text = createStoryText(document.getElementById("steps")!, document.querySelector(".foot"));
   wireJumpLinks(reducedMotion);
 
   await loadCanvasFonts();
-  const scene = tryCreateScene(document.getElementById("gl") as HTMLCanvasElement, reducedMotion);
-  const callouts = scene ? createCallouts(scene.camera, scene.wifiCard, scene.agentWorker, scene.webFetcher, scene.canvas) : undefined;
+  const scene = tryCreateScene(canvas, reducedMotion, currentLayout);
+  const callouts = scene ? createCallouts(scene.camera, scene.wifiCard, scene.agentWorker, scene.webFetcher, scene.canvas, currentLayout) : undefined;
   if (scene) addEventListener("resize", scene.resize);
 
   const pointer = { x: 0, y: 0 };

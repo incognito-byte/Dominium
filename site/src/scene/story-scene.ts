@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { createAgentWorker } from "./agent-worker";
 import { createAppIcon } from "./app-icon";
 import { PLATE_DEPTH, PLATE_HEIGHT, PLATE_WIDTH, createAppWindow } from "./app-window";
-import { PORTRAIT, cameraPose } from "./camera-path";
+import { cameraPose, type Framing } from "./camera-path";
 import { createDocuments } from "./documents";
 import { createParticles } from "./particles";
 import { createGlassCase } from "./glass-case";
@@ -10,6 +10,7 @@ import { createFrameLines, createStage } from "./stage";
 import { createViewShift } from "./view-shift";
 import { createWebFetch } from "./web-fetch";
 import { createWifi } from "./wifi";
+import type { StoryLayout } from "../story/layout";
 import { fadeWindow } from "../story/timeline";
 
 export interface StoryScene {
@@ -23,11 +24,11 @@ export interface StoryScene {
   render(p: number, time: number, pointer: { x: number; y: number }): void;
 }
 
-export function createStoryScene(canvas: HTMLCanvasElement, reducedMotion: boolean): StoryScene {
+export function createStoryScene(canvas: HTMLCanvasElement, reducedMotion: boolean, currentLayout: () => StoryLayout): StoryScene {
   const stage = createStage(canvas);
   const { renderer, scene, camera } = stage;
   const hero = document.querySelector<HTMLElement>(".t.hero");
-  const framing = { aspect: camera.aspect, heroTextTop: 0.6 };
+  const framing: Framing = { layout: currentLayout(), aspect: camera.aspect, heroTextTop: 0.6 };
   const particles = createParticles(scene, PLATE_HEIGHT);
   const blockLines = createFrameLines(scene, 3.3, 2.3, 10);
   const plateLines = createFrameLines(scene, PLATE_WIDTH, PLATE_DEPTH, 24);
@@ -36,7 +37,7 @@ export function createStoryScene(canvas: HTMLCanvasElement, reducedMotion: boole
   const wifi = createWifi(scene);
   const agent = createAgentWorker(scene);
   const documents = createDocuments(scene);
-  const webFetch = createWebFetch(scene, () => framing.aspect < PORTRAIT);
+  const webFetch = createWebFetch(scene, () => framing.layout === "stacked");
   const icon = createAppIcon(scene, reducedMotion);
 
   icon.draw();
@@ -68,16 +69,28 @@ export function createStoryScene(canvas: HTMLCanvasElement, reducedMotion: boole
   // sized in lvh so its box doesn't change then; re-framing mid-scroll would read transient DOM rects
   // and make the zoom jump. Only re-measure when the canvas size really changes.
   let measuredSize = "";
+  const frameChapters = () => {
+    framing.layout = currentLayout();
+    framing.aspect = camera.aspect;
+    if (hero) framing.heroTextTop = (hero.getBoundingClientRect().top - canvas.getBoundingClientRect().top) / canvas.clientHeight;
+    viewShift.measure(framing.layout);
+  };
   const resize = () => {
     stage.resize();
     const size = `${canvas.clientWidth}x${canvas.clientHeight}`;
     if (size === measuredSize) return;
     measuredSize = size;
-    framing.aspect = camera.aspect;
-    if (hero) framing.heroTextTop = (hero.getBoundingClientRect().top - canvas.getBoundingClientRect().top) / canvas.clientHeight;
-    viewShift.measure();
+    frameChapters();
   };
   resize();
+  const chapterTextResized = new ResizeObserver(frameChapters);
+  document.querySelectorAll(".t[data-range]").forEach((chapter) => chapterTextResized.observe(chapter));
+
+  if (import.meta.env.DEV) {
+    void import("../sweep/probe").then(({ installSweepProbe }) =>
+      installSweepProbe({ canvas, scene, camera, poseScene, frameView: viewShift.apply, measuredSize: () => measuredSize }),
+    );
+  }
 
   function render(p: number, time: number, pointer: { x: number; y: number }) {
     poseScene(p, time);

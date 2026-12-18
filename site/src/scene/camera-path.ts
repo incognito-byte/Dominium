@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import type { StoryLayout } from "../story/layout";
 import { clamp, easeInOut } from "../story/timeline";
 
 type Triple = [number, number, number];
@@ -37,8 +38,8 @@ const KEYFRAMES: Shot[] = [
   { p: 1, position: [0, 2.6, 12], look: [0, 2.3, 0] },
 ];
 
-const PORTRAIT_WEB_SHOT: Pick<Shot, "position" | "look"> = { position: [4, 9, 10.5], look: [0.8, 0.3, 1] };
-const PORTRAIT_WEB_SHOT_AT = [0.8184, 0.8846];
+const STACKED_WEB_SHOT: Pick<Shot, "position" | "look"> = { position: [4, 9, 10.5], look: [0.8, 0.3, 1] };
+const STACKED_WEB_SHOT_AT = [0.8184, 0.8846];
 
 function pulledBack(scaleAt: (p: number) => number, frames: Shot[] = KEYFRAMES): Shot[] {
   return frames.map((shot) => {
@@ -51,30 +52,30 @@ const inPullBackRange = (p: number) => p >= PULL_BACK_RANGE[0] && p <= PULL_BACK
 
 export const SHOTS = pulledBack((p) => (inPullBackRange(p) ? PULL_BACK : 1));
 
-const PORTRAIT_HERO_PULL_BACK = 0.84;
-const PORTRAIT_PULL_BACK = 1.3;
-const PORTRAIT_HERO_END = 0.0221;
+const STACKED_HERO_PULL_BACK = 0.84;
+const STACKED_PULL_BACK = 1.3;
+const STACKED_HERO_END = 0.0221;
 
-const PORTRAIT_OPENING_PULL_BACK = 1.05;
+const STACKED_OPENING_PULL_BACK = 1.05;
 
-// On portrait screens the opening shot is angled so the app window fills more of the space above the headline.
-const PORTRAIT_OPENING_SHOT: Pick<Shot, "position"> = { position: [1.5, 9, 3.8] };
+// In the stacked layout the opening shot is angled so the app window fills more of the space above the headline.
+const STACKED_OPENING_SHOT: Pick<Shot, "position"> = { position: [1.5, 9, 3.8] };
 
-const PORTRAIT_KEYFRAMES = KEYFRAMES.map((shot) => {
-  if (shot.p === 0) return { ...shot, ...PORTRAIT_OPENING_SHOT };
-  return PORTRAIT_WEB_SHOT_AT.includes(shot.p) ? { ...shot, ...PORTRAIT_WEB_SHOT } : shot;
+const STACKED_KEYFRAMES = KEYFRAMES.map((shot) => {
+  if (shot.p === 0) return { ...shot, ...STACKED_OPENING_SHOT };
+  return STACKED_WEB_SHOT_AT.includes(shot.p) ? { ...shot, ...STACKED_WEB_SHOT } : shot;
 });
 
-export const PORTRAIT_SHOTS = pulledBack((p) => {
-  if (p === 0) return PORTRAIT_HERO_PULL_BACK * PORTRAIT_OPENING_PULL_BACK;
-  if (p <= PORTRAIT_HERO_END) return PORTRAIT_HERO_PULL_BACK;
-  return inPullBackRange(p) ? PORTRAIT_PULL_BACK : 1;
-}, PORTRAIT_KEYFRAMES);
+export const STACKED_SHOTS = pulledBack((p) => {
+  if (p === 0) return STACKED_HERO_PULL_BACK * STACKED_OPENING_PULL_BACK;
+  if (p <= STACKED_HERO_END) return STACKED_HERO_PULL_BACK;
+  return inPullBackRange(p) ? STACKED_PULL_BACK : 1;
+}, STACKED_KEYFRAMES);
 
 const HERO_LIFT_WHEN_TEXT_STARTS_HIGH = 1.5;
 const HERO_TEXT_HIGH = 0.4;
 const HERO_LIFT_PER_SCREEN = 16;
-const PORTRAIT_HERO_SHIFT = -0.2;
+const STACKED_HERO_SHIFT = -0.2;
 const HERO_LEAVE = [0.0184, 0.045] as const;
 
 function heroWeight(p: number) {
@@ -90,15 +91,16 @@ function heroRoom(heroTextTop: number) {
 
 const scratch = new THREE.Vector3();
 
-export const PORTRAIT = 1.1;
+const NARROW = 1.1;
 
 export interface Framing {
+  layout: StoryLayout;
   aspect: number;
   heroTextTop: number;
 }
 
-export function cameraPose(p: number, { aspect, heroTextTop }: Framing, position: THREE.Vector3, look: THREE.Vector3) {
-  const shots = aspect < PORTRAIT ? PORTRAIT_SHOTS : SHOTS;
+export function cameraPose(p: number, { layout, aspect, heroTextTop }: Framing, position: THREE.Vector3, look: THREE.Vector3) {
+  const shots = layout === "stacked" ? STACKED_SHOTS : SHOTS;
   let i = 0;
   while (i < shots.length - 2 && p > shots[i + 1].p) i++;
   const from = shots[i];
@@ -106,13 +108,13 @@ export function cameraPose(p: number, { aspect, heroTextTop }: Framing, position
   const t = easeInOut((p - from.p) / (to.p - from.p));
   look.set(...from.look).lerp(scratch.set(...to.look), t);
   position.set(...from.position).lerp(scratch.set(...to.position), t);
-  const narrowScale = aspect < PORTRAIT ? 1 + (PORTRAIT - aspect) * 0.5 : 1;
+  const narrowScale = aspect < NARROW ? 1 + (NARROW - aspect) * 0.5 : 1;
   position.sub(look).multiplyScalar(narrowScale).add(look);
-  if (aspect < PORTRAIT) {
+  if (layout === "stacked") {
     const weight = heroWeight(p);
     const { drop, pullBack } = heroRoom(heroTextTop);
     position.sub(look).multiplyScalar(1 + (pullBack - 1) * weight).add(look);
-    const offset = scratch.set(PORTRAIT_HERO_SHIFT, drop, 0).multiplyScalar(weight);
+    const offset = scratch.set(STACKED_HERO_SHIFT, drop, 0).multiplyScalar(weight);
     position.add(offset);
     look.add(offset);
   }

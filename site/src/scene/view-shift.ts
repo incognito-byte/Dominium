@@ -1,17 +1,18 @@
 import * as THREE from "three";
+import type { StoryLayout } from "../story/layout";
 import { clamp, easeInOut, lerp, progress } from "../story/timeline";
+import { freeArea, type Page, type Rect } from "./free-area";
 
-const TEXT_GAP = 32;
-const TEXT_BELOW_WHEN_TOP_PAST = 0.45;
 const SAMPLES_PER_CHAPTER = 5;
 const FILL = 0.9;
 const MIN_ZOOM = 0.6;
 const MAX_ZOOM = 1.3;
 const BLEED_WIDTH = 2.4;
-const BLEED_MARGIN = 0;
-const BLEED_GAP = 12;
+const BLEED_GAP = 28;
 const BLEED_FILL = 1.5;
 const LEAD_BLEED_FILL = 1.1;
+const BLEEDS_BELOW_WIDTH = 700;
+const TUCK_CLEARANCE = 24;
 
 interface View {
   x: number;
@@ -24,13 +25,6 @@ interface Stop {
   view: View;
 }
 
-interface Rect {
-  left: number;
-  top: number;
-  right: number;
-  bottom: number;
-}
-
 interface ViewShiftOptions {
   canvas: HTMLCanvasElement;
   scene: THREE.Scene;
@@ -40,24 +34,26 @@ interface ViewShiftOptions {
   poseScene(p: number, time: number): void;
 }
 
+interface Point {
+  x: number;
+  y: number;
+}
+
 const emptyRect = (): Rect => ({ left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity });
 const corner = new THREE.Vector3();
 const meshBox = new THREE.Box3();
+const BOX_CORNERS = [0, 1, 2, 3, 4, 5, 6, 7];
+const BOX_EDGES = BOX_CORNERS.flatMap((from) => [1, 2, 4].filter((axis) => !(from & axis)).map((axis) => [from, from | axis] as const));
 
-function addProjectedBox(rect: Rect, box: THREE.Box3, camera: THREE.Camera, width: number, height: number) {
-  for (let i = 0; i < 8; i++) {
+function projectedCorners(box: THREE.Box3, camera: THREE.Camera, width: number, height: number): Point[] {
+  return BOX_CORNERS.map((i) => {
     corner.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z);
     corner.project(camera);
-    const x = (corner.x * 0.5 + 0.5) * width;
-    const y = (-corner.y * 0.5 + 0.5) * height;
-    rect.left = Math.min(rect.left, x);
-    rect.right = Math.max(rect.right, x);
-    rect.top = Math.min(rect.top, y);
-    rect.bottom = Math.max(rect.bottom, y);
-  }
+    return { x: (corner.x * 0.5 + 0.5) * width, y: (-corner.y * 0.5 + 0.5) * height };
+  });
 }
 
-function addVisibleScene(rect: Rect, scene: THREE.Scene, camera: THREE.Camera, width: number, height: number) {
+function eachVisibleBox(scene: THREE.Scene, visit: (box: THREE.Box3) => void) {
   scene.traverseVisible((object) => {
     if (!(object instanceof THREE.Mesh) || object.userData.backdrop) return;
     if (object instanceof THREE.InstancedMesh) {
@@ -67,8 +63,46 @@ function addVisibleScene(rect: Rect, scene: THREE.Scene, camera: THREE.Camera, w
       if (!object.geometry.boundingBox) object.geometry.computeBoundingBox();
       meshBox.copy(object.geometry.boundingBox!);
     }
-    addProjectedBox(rect, meshBox.applyMatrix4(object.matrixWorld), camera, width, height);
+    visit(meshBox.applyMatrix4(object.matrixWorld));
   });
+}
+
+function addVisibleScene(rect: Rect, scene: THREE.Scene, camera: THREE.Camera, width: number, height: number) {
+  eachVisibleBox(scene, (box) => {
+    for (const { x, y } of projectedCorners(box, camera, width, height)) {
+      rect.left = Math.min(rect.left, x);
+      rect.right = Math.max(rect.right, x);
+      rect.top = Math.min(rect.top, y);
+      rect.bottom = Math.max(rect.bottom, y);
+    }
+  });
+}
+
+function lowestOnEdge(from: Point, to: Point, left: number, right: number) {
+  const run = to.x - from.x;
+  if (run === 0) return from.x >= left && from.x <= right ? Math.max(from.y, to.y) : -Infinity;
+  const atLeft = (left - from.x) / run;
+  const atRight = (right - from.x) / run;
+  const enters = Math.max(0, Math.min(atLeft, atRight));
+  const leaves = Math.min(1, Math.max(atLeft, atRight));
+  if (enters > leaves) return -Infinity;
+  return Math.max(lerp(from.y, to.y, enters), lerp(from.y, to.y, leaves));
+}
+
+function lowestVisibleScene(scene: THREE.Scene, camera: THREE.Camera, width: number, height: number, left: number, right: number) {
+  let lowest = -Infinity;
+  eachVisibleBox(scene, (box) => {
+    const corners = projectedCorners(box, camera, width, height);
+    for (const [from, to] of BOX_EDGES) lowest = Math.max(lowest, lowestOnEdge(corners[from], corners[to], left, right));
+  });
+  return lowest;
+}
+
+export function sceneOnScreen(scene: THREE.Scene, camera: THREE.Camera, width: number, height: number): Rect {
+  const rect = emptyRect();
+  scene.updateMatrixWorld();
+  addVisibleScene(rect, scene, camera, width, height);
+  return rect;
 }
 
 function chapterRange(section: HTMLElement) {
@@ -97,80 +131,172 @@ function fit(subject: Rect, free: Rect): View {
   return { x: subjectX - (free.left + freeWidth / 2) / zoom, y: subjectY - (free.top + freeHeight / 2) / zoom, zoom };
 }
 
-function fitBleeding(subject: Rect, free: Rect, heightFill = BLEED_FILL, bleedWidth = BLEED_WIDTH): View {
-  const freeHeight = free.bottom - free.top;
-  const zoom = Math.min(
-    (bleedWidth * (free.right - free.left)) / (subject.right - subject.left),
-    (freeHeight * heightFill) / (subject.bottom - subject.top),
-  );
-  return { x: subject.left - BLEED_MARGIN / zoom, y: subject.bottom - (free.bottom - BLEED_GAP) / zoom, zoom };
-}
+type LowestBetween = (left: number, right: number) => number;
 
-function fitFilling(subject: Rect, free: Rect, fill: number, above: number): View {
+function fitBleeding(subject: Rect, free: Rect, ledges: Rect[], lowestBetween: LowestBetween, heightFill = BLEED_FILL, bleedWidth = BLEED_WIDTH): View {
   const freeWidth = free.right - free.left;
-  const extended = { ...subject, top: subject.top - above * (subject.bottom - subject.top) };
-  const zoom = Math.min(
-    (freeWidth * fill) / (extended.right - extended.left),
-    ((free.bottom - free.top) * FILL) / (extended.bottom - extended.top),
-  );
-  const subjectX = (extended.left + extended.right) / 2;
-  const subjectY = (extended.top + extended.bottom) / 2;
-  return { x: subjectX - (free.left + freeWidth / 2) / zoom, y: subjectY - (free.top + (free.bottom - free.top) / 2) / zoom, zoom };
+  const freeHeight = free.bottom - free.top;
+  const subjectWidth = subject.right - subject.left;
+  const zoom = Math.min((bleedWidth * freeWidth) / subjectWidth, (freeHeight * heightFill) / (subject.bottom - subject.top));
+  const spareWidth = Math.max(0, freeWidth - subjectWidth * zoom);
+  const x = subject.left - (free.left + spareWidth / 2) / zoom;
+  const restingOn = (ledge: Rect) => lowestBetween(x + ledge.left / zoom, x + ledge.right / zoom) - (ledge.top - BLEED_GAP) / zoom;
+  const y = Math.max(...ledges.map(restingOn));
+  return { x, y: Number.isFinite(y) ? y : subject.bottom - (free.bottom - BLEED_GAP) / zoom, zoom };
 }
 
-function freeAreaBeside(text: DOMRect, headerBottom: number, footerTop: number, width: number, height: number): Rect {
-  if (text.top > height * TEXT_BELOW_WHEN_TOP_PAST) return { left: 0, top: headerBottom, right: width, bottom: text.top };
-  return { left: text.right + TEXT_GAP, top: headerBottom, right: width, bottom: footerTop };
+function fitFilling(subject: Rect, free: Rect, fill: number): View {
+  const freeWidth = free.right - free.left;
+  const freeHeight = free.bottom - free.top;
+  const zoom = Math.min((freeWidth * fill) / (subject.right - subject.left), (freeHeight * FILL) / (subject.bottom - subject.top));
+  const subjectX = (subject.left + subject.right) / 2;
+  const subjectY = (subject.top + subject.bottom) / 2;
+  return { x: subjectX - (free.left + freeWidth / 2) / zoom, y: subjectY - (free.top + freeHeight / 2) / zoom, zoom };
 }
 
-function viewAt(stops: Stop[], p: number): View | undefined {
+interface Measurement {
+  layout: StoryLayout;
+  page: Page;
+  origin: DOMRect;
+}
+
+interface Framing {
+  range: readonly [number, number];
+  fill?: string;
+  bleeds?: boolean;
+  heightFill?: number;
+  bleedWidth?: number;
+}
+
+function boxOf(element: Element, origin: DOMRect): Rect {
+  const box = element.getBoundingClientRect();
+  return { left: box.left - origin.left, top: box.top - origin.top, right: box.right - origin.left, bottom: box.bottom - origin.top };
+}
+
+const textRect = (section: HTMLElement, origin: DOMRect) => boxOf(section, origin);
+const hasSize = (box: Rect) => box.right > box.left && box.bottom > box.top;
+
+function laidOutBox(element: HTMLElement, section: HTMLElement, text: Rect): Rect {
+  let left = text.left;
+  let top = text.top;
+  for (let node: HTMLElement | null = element; node && node !== section; node = node.offsetParent as HTMLElement | null) {
+    left += node.offsetLeft;
+    top += node.offsetTop;
+  }
+  return { left, top, right: left + element.offsetWidth, bottom: top + element.offsetHeight };
+}
+
+function textLedges(section: HTMLElement, origin: DOMRect, page: Page): Rect[] {
+  const text = textRect(section, origin);
+  const acrossThePage = (top: number): Rect => ({ left: 0, top, right: page.width, bottom: page.height });
+  const boxes = (elements: Iterable<HTMLElement>) => [...elements].map((element) => laidOutBox(element, section, text)).filter(hasSize);
+  const words = boxes(section.querySelectorAll<HTMLElement>("h1 .w, h2 .w"));
+  if (words.length === 0) return [acrossThePage(text.top)];
+  const onFirstLine = (word: Rect) => word.top - words[0].top < (words[0].bottom - words[0].top) / 2;
+  const firstLine = words.filter(onFirstLine);
+  const below = [...words.filter((word) => !onFirstLine(word)), ...boxes(section.querySelectorAll<HTMLElement>(":scope > :not(h1, h2)"))];
+  const firstLineLedge = { ...acrossThePage(Math.min(...firstLine.map((word) => word.top))), right: Math.max(...firstLine.map((word) => word.right)) + TUCK_CLEARANCE };
+  return below.length > 0 ? [firstLineLedge, acrossThePage(Math.min(...below.map((box) => box.top)))] : [firstLineLedge];
+}
+
+function keptRightOf(left: number, subject: Rect, view: View): View {
+  const intrusion = Math.max(0, left - (subject.left - view.x) * view.zoom);
+  return { ...view, x: view.x - intrusion / view.zoom };
+}
+
+const onScreen = (point: Point, view: View): Point => ({ x: (point.x - view.x) * view.zoom, y: (point.y - view.y) * view.zoom });
+
+export function blendViews(from: View, to: View, t: number, pivot: Point): View {
+  const zoom = lerp(from.zoom, to.zoom, t);
+  const start = onScreen(pivot, from);
+  const end = onScreen(pivot, to);
+  return { x: pivot.x - lerp(start.x, end.x, t) / zoom, y: pivot.y - lerp(start.y, end.y, t) / zoom, zoom };
+}
+
+function viewAt(stops: Stop[], p: number, pivot: Point): View | undefined {
   if (stops.length === 0) return undefined;
   if (p <= stops[0].p) return stops[0].view;
   const next = stops.findIndex((stop) => stop.p >= p);
   if (next === -1) return stops[stops.length - 1].view;
   const from = stops[next - 1];
   const to = stops[next];
-  const t = easeInOut(progress(p, from.p, to.p));
-  return { x: lerp(from.view.x, to.view.x, t), y: lerp(from.view.y, to.view.y, t), zoom: lerp(from.view.zoom, to.view.zoom, t) };
+  return blendViews(from.view, to.view, easeInOut(progress(p, from.p, to.p)), pivot);
 }
 
 export function createViewShift({ canvas, scene, camera, header, footer, poseScene }: ViewShiftOptions) {
   const chapters = [...document.querySelectorAll<HTMLElement>(".t[data-range]")];
   let stops: Stop[] = [];
 
-  function viewFor(section: HTMLElement, [start, end]: readonly [number, number], fill: string | undefined, above: number, bleeds: boolean, heightFill: number | undefined, origin: DOMRect, headerBottom: number, footerTop: number, width: number, height: number, bleedWidth?: number): View {
-    const subject = emptyRect();
+  function eachSample([start, end]: readonly [number, number], visit: () => void) {
     for (let i = 0; i < SAMPLES_PER_CHAPTER; i++) {
       poseScene(lerp(start, end, i / (SAMPLES_PER_CHAPTER - 1)), 0);
-      addVisibleScene(subject, scene, camera, width, height);
+      scene.updateMatrixWorld();
+      visit();
     }
-    const text = section.getBoundingClientRect();
-    const free = freeAreaBeside(new DOMRect(text.x - origin.x, text.y - origin.y, text.width, text.height), headerBottom, footerTop, width, height);
-    const portrait = width < height;
-    if (portrait && bleeds) return fitBleeding(subject, free, heightFill, bleedWidth);
-    if (portrait && fill) return fitFilling(subject, free, Number(fill), above);
-    return fit(subject, free);
   }
 
-  function chapterStops(section: HTMLElement, origin: DOMRect, headerBottom: number, footerTop: number, width: number, height: number): Stop[] {
+  function sceneOver(range: readonly [number, number], page: Page): Rect {
+    const subject = emptyRect();
+    eachSample(range, () => addVisibleScene(subject, scene, camera, page.width, page.height));
+    return subject;
+  }
+
+  function lowestSceneOver(range: readonly [number, number], page: Page): LowestBetween {
+    return (left, right) => {
+      let lowest = -Infinity;
+      eachSample(range, () => (lowest = Math.max(lowest, lowestVisibleScene(scene, camera, page.width, page.height, left, right))));
+      return lowest;
+    };
+  }
+
+  function viewFor(section: HTMLElement, { range, fill, bleeds = false, heightFill, bleedWidth }: Framing, { layout, page, origin }: Measurement): View {
+    const subject = sceneOver(range, page);
+    const free = freeArea(layout, textRect(section, origin), page);
+    if (layout === "side") return fit(subject, free);
+    if (bleeds && page.width < BLEEDS_BELOW_WIDTH) {
+      return fitBleeding(subject, free, textLedges(section, origin, page), lowestSceneOver(range, page), heightFill, bleedWidth);
+    }
+    return fitFilling(subject, free, Number(fill ?? FILL));
+  }
+
+  function sideStops(section: HTMLElement, measurement: Measurement): Stop[] {
+    if (section.dataset.followCamera !== undefined) return [];
     const [chapterStart, chapterEnd] = chapterRange(section);
-    const portrait = width < height;
+    const settled = viewFor(section, { range: fitRange(section) }, measurement);
+    const stops: Stop[] = [{ p: (chapterStart + chapterEnd) / 2, view: settled }];
+    if (!section.dataset.fit) return stops;
+    const closeUp = sceneOver([chapterStart, chapterStart], measurement.page);
+    const free = freeArea("side", textRect(section, measurement.origin), measurement.page);
+    return [{ p: chapterStart, view: keptRightOf(free.left, closeUp, settled) }, ...stops];
+  }
+
+  function chapterStops(section: HTMLElement, measurement: Measurement): Stop[] {
+    if (measurement.layout === "side") return sideStops(section, measurement);
+    const [chapterStart, chapterEnd] = chapterRange(section);
     const midpoint = (chapterStart + chapterEnd) / 2;
-    if (!portrait) return [{ p: midpoint, view: viewFor(section, fitRange(section), undefined, 0, false, undefined, origin, headerBottom, footerTop, width, height) }];
-    const { phoneFit, above, stop, hold, bleed, bleedWidth, fill, leadFit, leadStop, leadHold, leadFill, leadBleed } = section.dataset;
-    const main = viewFor(section, phoneFit ? (phoneFit.split(",").map(Number) as [number, number]) : fitRange(section), fill, Number(above ?? 0), bleed !== undefined, undefined, origin, headerBottom, footerTop, width, height, bleedWidth ? Number(bleedWidth) : undefined);
+    const { phoneFit, stop, hold, bleed, bleedWidth, fill, leadFit, leadStop, leadHold, leadFill, leadBleed } = section.dataset;
+    const main = viewFor(
+      section,
+      {
+        range: phoneFit ? (phoneFit.split(",").map(Number) as [number, number]) : fitRange(section),
+        fill,
+        bleeds: bleed !== undefined,
+        bleedWidth: bleedWidth ? Number(bleedWidth) : undefined,
+      },
+      measurement,
+    );
     const stops: Stop[] = [{ p: stop ? Number(stop) : midpoint, view: main }];
     if (hold) stops.push({ p: Number(hold), view: main });
     if (leadFit && leadStop) {
       const [a, b] = leadFit.split(",").map(Number);
-      const lead = viewFor(section, [a, b], leadFill, 0, leadBleed !== undefined, LEAD_BLEED_FILL, origin, headerBottom, footerTop, width, height);
+      const lead = viewFor(section, { range: [a, b], fill: leadFill, bleeds: leadBleed !== undefined, heightFill: LEAD_BLEED_FILL }, measurement);
       stops.push({ p: Number(leadStop), view: lead });
       if (leadHold) stops.push({ p: Number(leadHold), view: lead });
     }
     return stops;
   }
 
-  function measure() {
+  function measure(layout: StoryLayout) {
     camera.clearViewOffset();
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
@@ -178,17 +304,18 @@ export function createViewShift({ canvas, scene, camera, header, footer, poseSce
     const origin = canvas.getBoundingClientRect();
     const headerBottom = header ? header.getBoundingClientRect().bottom - origin.top : 0;
     const footerTop = footer ? footer.getBoundingClientRect().top - origin.top : height;
-    stops = chapters.flatMap((section) => chapterStops(section, origin, headerBottom, footerTop, width, height)).sort((a, b) => a.p - b.p);
+    const measurement = { layout, page: { width, height, headerBottom, footerTop }, origin };
+    stops = chapters.flatMap((section) => chapterStops(section, measurement)).sort((a, b) => a.p - b.p);
   }
 
   function apply(p: number) {
-    const view = viewAt(stops, p);
+    const width = canvas.clientWidth;
+    const height = canvas.clientHeight;
+    const view = viewAt(stops, p, { x: width / 2, y: height / 2 });
     if (!view) {
       camera.clearViewOffset();
       return;
     }
-    const width = canvas.clientWidth;
-    const height = canvas.clientHeight;
     camera.setViewOffset(width, height, view.x, view.y, width / view.zoom, height / view.zoom);
   }
 
